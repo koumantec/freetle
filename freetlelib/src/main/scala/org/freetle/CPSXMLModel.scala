@@ -123,8 +123,8 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
         val sr = CPSStreamHelperMethods.removeWhileEmptyPositive(inputStream)
         (sr.head._1.get) match {
           case EvText(txt) =>
-            (Stream.cons( (sr.head._1, true), sr.tail), pushToContext(txt, context))
-          case _ => (Stream.cons( (None, true), sr), pushToContext("", context))
+            (LazyList.cons( (sr.head._1, true), sr.tail), pushToContext(txt, context))
+          case _ => (LazyList.cons( (None, true), sr), pushToContext("", context))
         }
       }
     }
@@ -147,7 +147,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
         if (matcher(elem)) {
           (elem) match {
             case EvElemStart(name, attributes, namespaces)  =>
-              (Stream.cons( (inputStreamNoEmptyPositive.head._1, true), inputStreamNoEmptyPositive.tail), pushToContext(name, attributes, namespaces, context))
+              (LazyList.cons( (inputStreamNoEmptyPositive.head._1, true), inputStreamNoEmptyPositive.tail), pushToContext(name, attributes, namespaces, context))
             case _ => (inputStream, context)
           }
         } else {
@@ -164,8 +164,8 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
    */
   private object PushNode {
 
-    def serializeXML(nodeSeq : NodeSeq) : Stream[XMLEvent] = {
-      ((nodeSeq map( serializeNodeXML(_))).toStream.flatten)
+    def serializeXML(nodeSeq : NodeSeq) : LazyList[XMLEvent] = {
+      ((nodeSeq map( serializeNodeXML(_))).to(LazyList).flatten)
     }
 
     private def createAttributes(element : scala.xml.Elem) : Map[QName, String] = {
@@ -186,21 +186,21 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
         new QName(element.scope.getURI(element.prefix), element.label, element.prefix)
     }
 
-    def serializeNodeXML(node : Node) : Stream[XMLEvent] =
+    def serializeNodeXML(node : Node) : LazyList[XMLEvent] =
       node match {
       case element :  scala.xml.Elem //(prefix, label, attributes, scope, children)
             => {
                   val qName: QName = buildQName(element)
-                  Stream.cons( new EvElemStart(qName,  createAttributes(element)),
-                          Stream.concat(serializeXML(element.child),
-                            Stream(new EvElemEnd(qName))))
+                  LazyList.cons( new EvElemStart(qName,  createAttributes(element)),
+                          LazyList.concat(serializeXML(element.child),
+                            LazyList(new EvElemEnd(qName))))
                 }
-      case text : scala.xml.Text => Stream(new EvText(text.text))
-      case comment : scala.xml.Comment => Stream(new EvComment(comment.text))
-      case pi : scala.xml.ProcInstr => Stream(new EvProcInstr(pi.target, pi.proctext))
-      case entityRef : scala.xml.EntityRef => Stream(new EvEntityRef(entityRef.entityName))
-      case atom : scala.xml.Atom[Any] => Stream(new EvText(atom.text))
-      case _ => Stream(new EvText("error" + node.getClass)) // TODO Throw exception.
+      case text : scala.xml.Text => LazyList(new EvText(text.text))
+      case comment : scala.xml.Comment => LazyList(new EvComment(comment.text))
+      case pi : scala.xml.ProcInstr => LazyList(new EvProcInstr(pi.target, pi.proctext))
+      case entityRef : scala.xml.EntityRef => LazyList(new EvEntityRef(entityRef.entityName))
+      case atom : scala.xml.Atom[Any] => LazyList(new EvText(atom.text))
+      case _ => LazyList(new EvText("error" + node.getClass)) // TODO Throw exception.
     }
   }
   /**
@@ -217,7 +217,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
    * Push Formatted text from the context down to output stream.
    */
   class PushFormattedText(formatter: Context => String) extends PushFromContext(
-    formatter andThen ((text:String) => Stream(new EvText(text)))
+    formatter andThen ((text:String) => LazyList(new EvText(text)))
   ) {
     override def metaProcess(metaProcessor: MetaProcessor) = metaProcessor.processTransform(this, () => { this })
   }
@@ -234,15 +234,15 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
       new PushText(text = text)
     }
 
-    def apply(event : XMLEvent) : PushFromContext = new PushFromContext(context => Stream(event))
+    def apply(event : XMLEvent) : PushFromContext = new PushFromContext(context => LazyList(event))
 
-    def apply(events :Stream[XMLEvent]) : PushFromContext = new PushFromContext(context => events)
+    def apply(events :LazyList[XMLEvent]) : PushFromContext = new PushFromContext(context => events)
   }
 
   /**
    * Output text downstream.
    */
-  class PushText(text: String) extends PushFromContext(x => Stream(new EvText(text))) {
+  class PushText(text: String) extends PushFromContext(x => LazyList(new EvText(text))) {
     override def metaProcess(metaProcessor: MetaProcessor) = metaProcessor.processTransform(this, () => { this })
   }
 
@@ -363,7 +363,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
      * converts an iterator of XMLEvent to a negative `CPSStream`.
      */
     def convertToCPSStream(input : Iterator[XMLEvent]) : CPSStream =
-        (input map ((x :XMLEvent) => (Some(x), false))).toStream
+        (input map ((x :XMLEvent) => (Some(x), false))).to(LazyList)
 
     /**
      * Load a XMLResultStream from an InputStream
@@ -380,7 +380,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
     /**
      * Load a XMLResultStream from a Stream of char.
      */
-    def loadXMLResultStream(charStream : =>Stream[Char]) : CPSStream =
+    def loadXMLResultStream(charStream : =>LazyList[Char]) : CPSStream =
         convertToCPSStream(new XMLEventStream(charStream))
 
     val CANNOTPARSE: String = "Could not parse the whole input."
@@ -421,9 +421,9 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
     def rehydrate(objectInputStream : ObjectInputStream) : CPSStream = {
       val read = objectInputStream.readObject
       if (read != null) {
-        Stream.cons( (Some((read).asInstanceOf[XMLEvent]), false), rehydrate(objectInputStream))
+        LazyList.cons( (Some((read).asInstanceOf[XMLEvent]), false), rehydrate(objectInputStream))
       } else {
-        Stream.Empty
+        LazyList.empty
       }
     }
 

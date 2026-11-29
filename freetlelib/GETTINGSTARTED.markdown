@@ -25,7 +25,8 @@ Freetle uses a Stax pull parser to read sequences of events from XML Files.
 
 ## Streams
 
-Freetle relies on [Streams](http://www.scala-lang.org/api/current/#scala.collection.immutable.Stream) of XML events.
+Freetle relies on [LazyLists](https://www.scala-lang.org/api/current/scala/collection/immutable/LazyList.html) of XML events
+(called streams below; they replaced the deprecated `scala.Stream`).
 Streams are basic scala datastructures which are used as input and output of freetle transformations.
 Streams are variations on Lists : They contain a finite, ordered suit of XML Events.
 But they differ from Lists on their ability to be created on demand. They are said to be 'lazy'.
@@ -159,7 +160,7 @@ The second position Boolean indicates whether the element is marked as a result 
 `CPSStream` are streams of `CPSTupleElement`
 
 ```scala
-type CPSStream = Stream[CPSTupleElement]
+type CPSStream = LazyList[CPSTupleElement]
 ```
 
 Two properties of `CPSStream` that is not enforced by the type system (But should always be verified) :

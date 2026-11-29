@@ -34,7 +34,7 @@ class CPSTranslateModelTest extends CPSTranslateModel[CPSTranslateModelTstContex
 ::footer55
 """.iterator)
     val t = (((const("::") ~ ((repeat(takeAnyChar, 8) -> takeValueToContext) ~ const("\n")) ->
-      (drop ~ >((c : CPSTranslateModelTstContext) => Stream(EvText(c.value))) )  ).*))
+      (drop ~ >((c : CPSTranslateModelTstContext) => LazyList(EvText(c.value))) )  ).*))
 
     //
     t(new CFilterIdentity(), new CFilterIdentity())(input, new CPSTranslateModelTstContext("")) foreach (x => assertTrue(x._2))
@@ -50,7 +50,7 @@ class CPSTranslateModelTest extends CPSTranslateModel[CPSTranslateModelTstContex
 ::footer55
 """.iterator)
     val t = (((const("::") ~ ((repeat(takeAnyChar, 8) -> takeValueToContext) ~ const("\n")) ->
-      (drop ~ >((c : CPSTranslateModelTstContext) => Stream(EvText(c.value))) )  ).*))
+      (drop ~ >((c : CPSTranslateModelTstContext) => LazyList(EvText(c.value))) )  ).*))
 
     val result = t(new CFilterIdentity(), new CFilterIdentity())(input, new CPSTranslateModelTstContext(""))
     CPSStreamHelperMethods.removeAllEmptyPositive(result) foreach (x => assertFalse(x._2))
@@ -78,7 +78,7 @@ class CPSTranslateModelTest extends CPSTranslateModel[CPSTranslateModelTstContex
 
   @Test
   def testTakeADigit(): Unit = {
-    assertEquals(Stream.Empty, Stream.continually(0).take(0))
+    assertEquals(LazyList.empty, LazyList.continually(0).take(0))
     val input = ResultStreamUtils.convertCharToCPSStream("01234567899".iterator)
     (takeADigit.+)(new CFilterIdentity(), new CFilterIdentity())(input, null) foreach (x => assertTrue(x._2))
   }

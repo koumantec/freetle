@@ -38,8 +38,8 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   def testCompose(): Unit = {
     val localMax = max.max(1000) // This is to prevent OutOfMemory problems.
     def createStream : CPSStream = {
-      Stream.continually((Some('a'), false)).take(localMax).append(
-          Stream.continually((Some('b'), false)).take(localMax)
+      LazyList.continually((Some('a'), false)).take(localMax).lazyAppendedAll(
+          LazyList.continually((Some('b'), false)).take(localMax)
         )
     }
     val t = ((new ElementMatcherTaker(_.equals('a')).*) ~ (new ElementMatcherTaker(_.equals('b'))).*) -> drop
@@ -51,8 +51,8 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   def testContextFreeCompose(): Unit = {
 
     def createStream : CPSStream = {
-      Stream.continually((Some('a'), false)).take(max).append(
-        Stream.continually((Some('b'), false)).take(max)
+      LazyList.continually((Some('a'), false)).take(max).lazyAppendedAll(
+        LazyList.continually((Some('b'), false)).take(max)
       )
     }
     val t = ((new ElementMatcherTaker(_.equals('a')).*) ~ (new ElementMatcherTaker(_.equals('b'))).*) !-> drop
@@ -63,8 +63,8 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   @Test
   def testChoiceSimple(): Unit = {
     def createStream : CPSStream = {
-      Stream.continually((Some('a'), false)).take(max).append(
-          Stream.continually((Some('b'), false)).take(max)
+      LazyList.continually((Some('a'), false)).take(max).lazyAppendedAll(
+          LazyList.continually((Some('b'), false)).take(max)
         )
     }
     val t = ((new ElementMatcherTaker(_.equals('a')) | new ElementMatcherTaker(_.equals('b'))).+)
@@ -78,7 +78,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   @Test
   def testChoiceBacktracking(): Unit = {
     def createStream : CPSStream = {
-      Stream.continually(("aaab".toStream map (x => (Some(x), false)))).take(max).flatten
+      LazyList.continually(("aaab".to(LazyList) map (x => (Some(x), false)))).take(max).flatten
     }
     /*
      This transformation does not recognize the previous stream because this is no backtracking coded in the
@@ -105,7 +105,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   @Test
   def testChoiceBacktrackingWithAdvanced(): Unit = {
     def createStream : CPSStream = {
-      Stream.continually(("aaab".toStream map (x => (Some(x), false)))).take(max).flatten
+      LazyList.continually(("aaab".to(LazyList) map (x => (Some(x), false)))).take(max).flatten
     }
     /*
      This transformation does recognize the previous stream because this is no need for backtracking coded in the
@@ -132,7 +132,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   @Test
   def testChoiceNoBacktracking(): Unit = {
     def createStream : CPSStream = {
-      Stream.continually(("aaab".toStream map (x => (Some(x), false)))).take(max).flatten
+      LazyList.continually(("aaab".to(LazyList) map (x => (Some(x), false)))).take(max).flatten
     }
 
     val t = (((
@@ -156,8 +156,8 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   @Test
   def testSequence(): Unit = {
     def createStream : CPSStream = {
-      Stream((Some('a'), false)).append(
-          Stream((Some('b'), false))
+      LazyList((Some('a'), false)).lazyAppendedAll(
+          LazyList((Some('b'), false))
         )
     }
 
@@ -174,8 +174,8 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   @Test
   def testSequenceWithZeroOrMore(): Unit = {
     def createStream : CPSStream = {
-      Stream.continually((Some('a'), false)).take(max).append(
-          Stream.continually((Some('b'), false)).take(max)
+      LazyList.continually((Some('a'), false)).take(max).lazyAppendedAll(
+          LazyList.continually((Some('b'), false)).take(max)
         )
     }
 
@@ -193,8 +193,8 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   @Test
   def testSequenceWithOneOrMore(): Unit = {
     def createStream : CPSStream = {
-      Stream.continually((Some('a'), false)).take(max).append(
-          Stream.continually((Some('b'), false)).take(max)
+      LazyList.continually((Some('a'), false)).take(max).lazyAppendedAll(
+          LazyList.continually((Some('b'), false)).take(max)
         )
     }
 
@@ -213,7 +213,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
    */
   @Test
   def testCounting(): Unit = {
-    def createStream : CPSStream = Stream.continually((Some('a'), false)).take(max).append(Stream((Some('b'), false)))
+    def createStream : CPSStream = LazyList.continually((Some('a'), false)).take(max).lazyAppendedAll(LazyList((Some('b'), false)))
     val t = ((new ElementMatcherTaker(_.equals('a')) -> new ContextWritingTransform {
       def metaProcess(metaProcessor : MetaProcessor) =
               metaProcessor.processTransform(this, () => { this })
@@ -230,7 +230,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
 
   @Test
   def testTaker(): Unit = {
-    def createStream : CPSStream = Stream.continually((Some('a'), false)).take(max)
+    def createStream : CPSStream = LazyList.continually((Some('a'), false)).take(max)
 
     val t = ((new ElementMatcherTaker(_.equals('a'))).+)
 
@@ -244,7 +244,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
          }
     )
 
-    def createStreamWithFinalB : CPSStream = Stream.continually((Some('a'), false)).take(max).append(Stream((Some('b'), false)))
+    def createStreamWithFinalB : CPSStream = LazyList.continually((Some('a'), false)).take(max).lazyAppendedAll(LazyList((Some('b'), false)))
 
     t(filterIdentity, filterIdentity)(createStreamWithFinalB, null).zipWithIndex.foreach(
       xi => {
@@ -271,7 +271,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
 
   @Test
   def testSort(): Unit = {
-    val a = "zyx".toStream.map( x => (Some(x), false))
+    val a = "zyx".to(LazyList).map( x => (Some(x), false))
     val result = new SortOperator(takeAnyChar, takeAnyChar)(new CFilterIdentity(), new FailsCFilter())(a, new TstCPSStreamingContext())
     assertEquals("xyz", (result map (_._1.get)).mkString)
   }

@@ -74,7 +74,6 @@ Freetle is an open source One-pass xml transformation framework.
             <arg>${java.version}</arg>
             <arg>-deprecation</arg>
             <arg>-feature</arg>
-            <arg>-Wconf:msg=Stream|toStream|lazyAppendedAll:s</arg>
           </args>
         </configuration>
       </plugin>
