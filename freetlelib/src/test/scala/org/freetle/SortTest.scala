@@ -27,7 +27,7 @@ case class TstSortContext(name :String ="name", totalSum : Int = 0, currentSum :
 class SortTest extends CPSXMLModel[TstSortContext]  {
 
   @Test
-  def testSort() {
+  def testSort(): Unit = {
 
     val a = """<orders><order id="2"/><order id="1"/><order id="3"/></orders>"""
     val inStream = XMLResultStreamUtils.loadXMLResultStream(a)

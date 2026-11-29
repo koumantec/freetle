@@ -43,7 +43,7 @@ class SourceReader(src: Source) extends Reader {
       i - start
   }
   
-  override def close() {
+  override def close(): Unit = {
   }
   
 }
@@ -66,7 +66,7 @@ class StreamReader(stream: =>Stream[Char]) extends Reader {
       i - start
   }
 
-  override def close() {
+  override def close(): Unit = {
   }
 
 }
@@ -100,7 +100,7 @@ final class XMLEventStream(src: Any, xsdURL : String = null) extends Iterator[XM
 
   val input : XMLStreamReader2 = src match {
       case in : InputStream => XMLEventStream.factory.createXMLStreamReader(in).asInstanceOf[XMLStreamReader2]
-      case stream : Stream[Char] => XMLEventStream.factory.createXMLStreamReader(new StreamReader(stream)).asInstanceOf[XMLStreamReader2]
+      case stream : Stream[Char @unchecked] => XMLEventStream.factory.createXMLStreamReader(new StreamReader(stream)).asInstanceOf[XMLStreamReader2]
       case src :Source => XMLEventStream.factory.createXMLStreamReader("default.xml", new SourceReader(src)).asInstanceOf[XMLStreamReader2]
   }
   if (xsdURL != null) {
@@ -135,8 +135,8 @@ final class XMLEventStream(src: Any, xsdURL : String = null) extends Iterator[XM
 
   @inline private def buildEvent(input:XMLStreamReader) : XMLEvent = {
     val eventType = input.getEventType
-	  val event : XMLEvent = eventType match {
-	    case XMLStreamConstants.START_ELEMENT => new EvElemStart(fromJavaQName(input.getName),
+      val event : XMLEvent = eventType match {
+        case XMLStreamConstants.START_ELEMENT => new EvElemStart(fromJavaQName(input.getName),
                                                                buildAttributes(input),
                                                                buildNamespaces(input)
                                                                )
@@ -146,22 +146,22 @@ final class XMLEventStream(src: Any, xsdURL : String = null) extends Iterator[XM
       case XMLStreamConstants.PROCESSING_INSTRUCTION => new EvProcInstr(input.getPITarget, input.getPIData)
       case XMLStreamConstants.START_DOCUMENT => null      
         // TODO Add start and end document.
-	    case _ => null
-	  }
+        case _ => null
+      }
     if (event != null) {
       event.location = input.getLocation
       event.namespaceContext = input.getNamespaceContext
     }
     event
   }
-  def next(): XMLEvent = {	  
-	  var event = buildEvent(input)
+  def next(): XMLEvent = {
+    var event = buildEvent(input)
     if (event == null) {
       input.next
       event = buildEvent(input)
     }
-	  input.next
-	  event
+    input.next
+    event
   }
   
   override def hasNext: Boolean = input.hasNext

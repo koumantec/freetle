@@ -25,62 +25,62 @@ case class CPSTranslateModelTstContext(value : String)
 @Test
 class CPSTranslateModelTest extends CPSTranslateModel[CPSTranslateModelTstContext] {
   @Test
-  def testPositiveCase() {
+  def testPositiveCase(): Unit = {
     val takeValueToContext = new TakeResultToContext {
       def pushToContext(text: String, context: CPSTranslateModelTstContext) = context.copy(value = text)
     }
     val input = ResultStreamUtils.convertCharToCPSStream("""::header56
 ::flatfile
 ::footer55
-""".toIterator)
+""".iterator)
     val t = (((const("::") ~ ((repeat(takeAnyChar, 8) -> takeValueToContext) ~ const("\n")) ->
-      (drop ~ >((c : CPSTranslateModelTstContext) => Stream(EvText(c.value))) )  )*))
+      (drop ~ >((c : CPSTranslateModelTstContext) => Stream(EvText(c.value))) )  ).*))
 
     //
     t(new CFilterIdentity(), new CFilterIdentity())(input, new CPSTranslateModelTstContext("")) foreach (x => assertTrue(x._2))
   }
 
   @Test
-  def testNegativeCase() {
+  def testNegativeCase(): Unit = {
     val takeValueToContext = new TakeResultToContext {
       def pushToContext(text: String, context: CPSTranslateModelTstContext) = context.copy(value = text)
     }
     val input = ResultStreamUtils.convertCharToCPSStream("""<>header56
 ::flatfile
 ::footer55
-""".toIterator)
+""".iterator)
     val t = (((const("::") ~ ((repeat(takeAnyChar, 8) -> takeValueToContext) ~ const("\n")) ->
-      (drop ~ >((c : CPSTranslateModelTstContext) => Stream(EvText(c.value))) )  )*))
+      (drop ~ >((c : CPSTranslateModelTstContext) => Stream(EvText(c.value))) )  ).*))
 
     val result = t(new CFilterIdentity(), new CFilterIdentity())(input, new CPSTranslateModelTstContext(""))
     CPSStreamHelperMethods.removeAllEmptyPositive(result) foreach (x => assertFalse(x._2))
   }
 
   @Test
-  def testPrefixChoice() {
+  def testPrefixChoice(): Unit = {
     val t = constTree(PrefixMap(
       "aa" -> const("hello"),
       "aba" -> const("help"),
       "abb" -> const("hello")
     ))
-    var input = ResultStreamUtils.convertCharToCPSStream("aahello".toIterator)
+    var input = ResultStreamUtils.convertCharToCPSStream("aahello".iterator)
     t(new CFilterIdentity(), new CFilterIdentity())(input, null) foreach (x => assertTrue(x._2))
 
-    input = ResultStreamUtils.convertCharToCPSStream("abahelp".toIterator)
+    input = ResultStreamUtils.convertCharToCPSStream("abahelp".iterator)
     t(new CFilterIdentity(), new CFilterIdentity())(input, null) foreach (x => assertTrue(x._2))
 
-    input = ResultStreamUtils.convertCharToCPSStream("abbhello".toIterator)
+    input = ResultStreamUtils.convertCharToCPSStream("abbhello".iterator)
     t(new CFilterIdentity(), new CFilterIdentity())(input, null) foreach (x => assertTrue(x._2))
 
-    input = ResultStreamUtils.convertCharToCPSStream("abbhelp".toIterator)
+    input = ResultStreamUtils.convertCharToCPSStream("abbhelp".iterator)
     assertTrue(t(new CFilterIdentity(), new CFilterIdentity())(input, null) exists (!_._2))
   }
 
   @Test
-  def testTakeADigit() {
+  def testTakeADigit(): Unit = {
     assertEquals(Stream.Empty, Stream.continually(0).take(0))
-    val input = ResultStreamUtils.convertCharToCPSStream("01234567899".toIterator)
-    (takeADigit+)(new CFilterIdentity(), new CFilterIdentity())(input, null) foreach (x => assertTrue(x._2))
+    val input = ResultStreamUtils.convertCharToCPSStream("01234567899".iterator)
+    (takeADigit.+)(new CFilterIdentity(), new CFilterIdentity())(input, null) foreach (x => assertTrue(x._2))
   }
 
 }

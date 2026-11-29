@@ -9,6 +9,8 @@ GETTING STARTED
 
 # Pre-requisite
 
+Freetle is built with Scala 3 (3.10) and targets Java 25: you need a JDK 25 and Maven 3.9 or later.
+
 No previous knowledge of Scala is pre-supposed here - Through it is advisable for one to further one's knowledge in Scala, once the basics of Freetle are acquired.
 
 # Choosing an IDE.
@@ -46,6 +48,13 @@ They come in two kinds :
 
 Transformation can be combined using operators.
 
+Since the move to Scala 3, the cardinality operators are called with a dot rather than in postfix position
+(Scala 3 parses `(t*)` as a vararg splice and `?` as a wildcard):
+
+    t.*   // zero or more   (formerly (t*))
+    t.+   // one or more    (formerly (t+))
+    t.?   // zero or one    (formerly (t?))
+
 # Creating a project using a maven artifact.
 
 	mvn archetype:generate -DarchetypeGroupId=org.freetle -DarchetypeArtifactId=freetle-archetype -DarchetypeVersion=1.0-SNAPSHOT 
@@ -73,7 +82,7 @@ class TransformSampleParser extends CPSXMLModel[TransformSampleContext] with CPS
     def header : ChainedTransformRoot = <("catalog")
     def footer : ChainedTransformRoot = </("catalog")
     def element : ChainedTransformRoot = <("cd") ~ </("cd")
-    def document :ChainedTransformRoot = header ~ ((element)+) ~ footer
+    def document :ChainedTransformRoot = header ~ ((element).+) ~ footer
     def transform : ChainedTransformRoot = (document).metaProcess(new SpaceSkipingMetaProcessor())
 }
 ```

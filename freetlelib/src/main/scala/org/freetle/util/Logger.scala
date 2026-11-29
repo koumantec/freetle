@@ -27,9 +27,9 @@ object Logger {
 * Creates a Logger named corresponding to the given class.
 * @param clazz Class used for the Logger's name. Must not be null!
 */
-  def apply(clazz: Class[_], locationInfo : String): Logger = {
+  def apply(clazz: Class[?], locationInfo : String): Logger = {
     require(clazz != null, "clazz must not be null!")
-    logger(LoggerFactory getLogger clazz, locationInfo)
+    logger(LoggerFactory.getLogger(clazz), locationInfo)
   }
 
   /**
@@ -39,7 +39,7 @@ object Logger {
   def apply(name: String, locationInfo : String): Logger = {
 
     require(name != null, "loggerName must not be null!")
-    logger(LoggerFactory getLogger name, locationInfo)
+    logger(LoggerFactory.getLogger(name), locationInfo)
   }
 
   private def logger(slf4jLogger: Slf4jLogger, locationInfo : String): Logger = slf4jLogger match {
@@ -69,7 +69,7 @@ trait Logger {
 * Log a message with ERROR level.
 * @param msg The message to be logged
 */
-  def error(msg: => String) {
+  def error(msg: => String): Unit = {
     if (slf4jLogger.isErrorEnabled) slf4jLogger.error(msg)
   }
 
@@ -78,7 +78,7 @@ trait Logger {
 * @param msg The message to be logged
 * @param t The Throwable to be logged
 */
-  def error(msg: => String, t: Throwable) {
+  def error(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isErrorEnabled) slf4jLogger.error(msg, t)
   }
 
@@ -86,7 +86,7 @@ trait Logger {
 * Log a message with WARN level.
 * @param msg The message to be logged
 */
-  def warn(msg: => String) {
+  def warn(msg: => String): Unit = {
     if (slf4jLogger.isWarnEnabled) slf4jLogger.warn(msg)
   }
 
@@ -95,7 +95,7 @@ trait Logger {
 * @param msg The message to be logged
 * @param t The Throwable to be logged
 */
-  def warn(msg: => String, t: Throwable) {
+  def warn(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isWarnEnabled) slf4jLogger.warn(msg, t)
   }
 
@@ -103,7 +103,7 @@ trait Logger {
 * Log a message with INFO level.
 * @param msg The message to be logged
 */
-  def info(msg: => String) {
+  def info(msg: => String): Unit = {
     if (slf4jLogger.isInfoEnabled) slf4jLogger.info(msg)
   }
 
@@ -112,7 +112,7 @@ trait Logger {
 * @param msg The message to be logged
 * @param t The Throwable to be logged
 */
-  def info(msg: => String, t: Throwable) {
+  def info(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isInfoEnabled) slf4jLogger.info(msg, t)
   }
 
@@ -120,7 +120,7 @@ trait Logger {
 * Log a message with DEBUG level.
 * @param msg The message to be logged
 */
-  def debug(msg: => String) {
+  def debug(msg: => String): Unit = {
     if (slf4jLogger.isDebugEnabled) slf4jLogger.debug(msg)
   }
 
@@ -129,7 +129,7 @@ trait Logger {
 * @param msg The message to be logged
 * @param t The Throwable to be logged
 */
-  def debug(msg: => String, t: Throwable) {
+  def debug(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isDebugEnabled) slf4jLogger.debug(msg, t)
   }
 
@@ -137,7 +137,7 @@ trait Logger {
 * Log a message with TRACE level.
 * @param msg The message to be logged
 */
-  def trace(msg: => String) {
+  def trace(msg: => String): Unit = {
     if (slf4jLogger.isTraceEnabled) slf4jLogger.trace(msg)
   }
 
@@ -146,7 +146,7 @@ trait Logger {
 * @param msg The message to be logged
 * @param t The Throwable to be logged
 */
-  def trace(msg: => String, t: Throwable) {
+  def trace(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isTraceEnabled) slf4jLogger.trace(msg, t)
   }
 }
@@ -176,47 +176,47 @@ trait LocationAwareLogger extends Logger {
   protected val locationInfo : String
 
 
-  override def error(msg: => String) {
+  override def error(msg: => String): Unit = {
     if (slf4jLogger.isErrorEnabled) log(ERROR_INT, msg)
   }
 
-  override def error(msg: => String, t: Throwable) {
+  override def error(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isErrorEnabled) log(ERROR_INT, msg, t)
   }
 
-  override def warn(msg: => String) {
+  override def warn(msg: => String): Unit = {
     if (slf4jLogger.isWarnEnabled) log(WARN_INT, msg)
   }
 
-  override def warn(msg: => String, t: Throwable) {
+  override def warn(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isWarnEnabled) log(WARN_INT, msg, t)
   }
 
-  override def info(msg: => String) {
+  override def info(msg: => String): Unit = {
     if (slf4jLogger.isInfoEnabled) log(INFO_INT, msg)
   }
 
-  override def info(msg: => String, t: Throwable) {
+  override def info(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isInfoEnabled) log(INFO_INT, msg, t)
   }
 
-  override def debug(msg: => String) {
+  override def debug(msg: => String): Unit = {
     if (slf4jLogger.isDebugEnabled) log(DEBUG_INT, msg)
   }
 
-  override def debug(msg: => String, t: Throwable) {
+  override def debug(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isDebugEnabled) log(DEBUG_INT, msg, t)
   }
 
-  override def trace(msg: => String) {
+  override def trace(msg: => String): Unit = {
     if (slf4jLogger.isTraceEnabled) log(TRACE_INT, msg)
   }
 
-  override def trace(msg: => String, t: Throwable) {
+  override def trace(msg: => String, t: Throwable): Unit = {
     if (slf4jLogger.isTraceEnabled) log(TRACE_INT, msg, t)
   }
 
-  private final def log(level: Int, msg: String, throwable: Throwable = null) {
+  private final def log(level: Int, msg: String, throwable: Throwable = null): Unit = {
     slf4jLogger.log(null, wrapperClassName, level, " ("+locationInfo+") "+msg, null, throwable)
   }
 }

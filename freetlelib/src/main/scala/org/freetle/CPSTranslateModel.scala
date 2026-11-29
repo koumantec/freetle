@@ -15,6 +15,8 @@
   */
 package org.freetle
 
+import scala.language.implicitConversions
+
 import util._
 import java.io._
 import io.Source
@@ -111,7 +113,7 @@ class CPSTranslateModel[Context] extends CPSModel[Either[Char, XMLEvent], Contex
         (inputStream, context)
       else {
         //val sr = CPSStreamHelperMethods.removeAllEmptyPositive(stream)
-        val (shead, stail) = inputStream span (x => x._2)
+        val (shead, stail) = CPSStreamHelperMethods.spanStream(inputStream, x => x._2)
         val sr = CPSStreamHelperMethods.removeAllEmptyPositive(shead)
         val result : String = (sr map ( (x :(Option[Either[Char, XMLEvent]], Boolean)) => x match {
             case (Some(Left(c)), true) => c
@@ -241,7 +243,7 @@ class CPSTranslateModel[Context] extends CPSModel[Either[Char, XMLEvent], Contex
     /**
      * Serialise a XMLResultStream into a XML form.
      */
-    def serializeXMLResultStream(evStream : =>CPSStream, writer : Writer) {
+    def serializeXMLResultStream(evStream : =>CPSStream, writer : Writer): Unit = {
       val output : XMLOutputFactory = XMLOutputFactory.newInstance();
       val xmlStreamWriter : XMLStreamWriter = output.createXMLStreamWriter(writer)
       serializeXMLResultStreamToXMLStreamWriter(evStream, xmlStreamWriter)
@@ -251,7 +253,7 @@ class CPSTranslateModel[Context] extends CPSModel[Either[Char, XMLEvent], Contex
     /**
      * SerializeXMLResultStreeam
      */
-    def serializeXMLResultStreamToXMLStreamWriter(evStream : =>CPSStream, writer : XMLStreamWriter) {
+    def serializeXMLResultStreamToXMLStreamWriter(evStream : =>CPSStream, writer : XMLStreamWriter): Unit = {
       evStream foreach (_ match {
         case (Some(Right(x : XMLEvent)), true) => x.appendTo(writer)
         case (_, false) => throw new ParsingFailure("Could not parse the whole input.")
@@ -274,7 +276,7 @@ class CPSTranslateModel[Context] extends CPSModel[Either[Char, XMLEvent], Contex
     /**
      * Dehydriate to an objectOutputStream serialized/binary XMLEvent.
      */
-    def dehydrate(evStream: CPSStream, dataOut: ObjectOutputStream) {
+    def dehydrate(evStream: CPSStream, dataOut: ObjectOutputStream): Unit = {
       evStream.foreach(x => {dataOut.writeObject(x._1.get)})
     }
   }

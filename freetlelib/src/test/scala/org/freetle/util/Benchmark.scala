@@ -1,6 +1,5 @@
 package org.freetle.util
 
-import scala.compat.Platform
 
 /**
   * Copy from scala 2.10.3 scala.testing.Benchmark
@@ -38,7 +37,7 @@ trait Benchmark {
     *  @see setUp
     *  @see tearDown
     */
-  def run()
+  def run(): Unit
 
   var multiplier = 1
 
@@ -47,15 +46,15 @@ trait Benchmark {
     */
   def runBenchmark(noTimes: Int): List[Long] =
     for (i <- List.range(1, noTimes + 1)) yield {
-      setUp
-      val startTime = Platform.currentTime
+      setUp()
+      val startTime = System.currentTimeMillis()
       var i = 0; while (i < multiplier) {
         run()
         i += 1
       }
-      val stopTime = Platform.currentTime
-      tearDown
-      Platform.collectGarbage
+      val stopTime = System.currentTimeMillis()
+      tearDown()
+      System.gc()
 
       stopTime - startTime
     }
@@ -64,7 +63,7 @@ trait Benchmark {
     *  should not be measured. This method is run before each call to the
     *  benchmark payload, 'run'.
     */
-  def setUp() {}
+  def setUp(): Unit = {}
 
   /** Perform cleanup operations after each 'run'. For micro benchmarks,
     *  think about using the result of 'run' in a way that prevents the JVM
@@ -72,7 +71,7 @@ trait Benchmark {
     *  write the results to a file. The execution time of this method is not
     *  measured.
     */
-  def tearDown() {}
+  def tearDown(): Unit = {}
 
   /** a string that is written at the beginning of the output line
     *   that contains the timings. By default, this is the class name.
@@ -85,7 +84,7 @@ trait Benchmark {
    * - optional argument `mult` specifies that the `n` runs are repeated
    *   `mult` times.
    */
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     if (args.length > 0) {
       val logFile = new java.io.OutputStreamWriter(System.out)
       if (args.length > 1) multiplier = args(1).toInt
@@ -93,7 +92,7 @@ trait Benchmark {
       for (t <- runBenchmark(args(0).toInt))
         logFile.write("\t" + t)
 
-      logFile.write(Platform.EOL)
+      logFile.write(System.lineSeparator())
       logFile.flush()
     } else {
       println("Usage: scala benchmarks.program <runs> ")

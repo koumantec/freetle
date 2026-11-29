@@ -15,6 +15,8 @@
   */
 package org.freetle
 
+import scala.language.implicitConversions
+
 import util._
 import java.io._
 import xml._
@@ -38,7 +40,7 @@ import com.ctc.wstx.stax.WstxOutputFactory
  *    def header : ChainedTransformRoot = <("catalog")
  *    def footer : ChainedTransformRoot = </("catalog")
  *    def element : ChainedTransformRoot = <("cd") ~ </("cd")
- *    def document :ChainedTransformRoot = header ~ ((element)+) ~ footer
+ *    def document :ChainedTransformRoot = header ~ ((element).+) ~ footer
  *    def transform : ChainedTransformRoot = (document).metaProcess(new SpaceSkipingMetaProcessor())
  *  }
  *  }}}
@@ -56,25 +58,21 @@ import com.ctc.wstx.stax.WstxOutputFactory
 class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, Context] {
 
   /**
-   * Failure CFilter.
-   * @throws ParsingFailure raised whenever parsing fails and this continuation is called.
+   * Builds a ParsingFailure that reports the position of the first offending XML event.
    */
-  class FailsCFilter extends CFilter {
-    def apply(inputStream : CPSStream, context : Context) : CPSStream = {
-      val inputStreamNoEmptyPositive = CPSStreamHelperMethods.removeWhileEmptyPositive(inputStream)
-      val failure = if (inputStreamNoEmptyPositive.isEmpty) {
-        new ParsingFailure("Parsing failed")
-      } else {
-        inputStreamNoEmptyPositive.head._1 match {
-          case Some(x) => new ParsingFailure("Parsing failed offset [" +
-                                             x.location.getCharacterOffset +
-                                            "] (" + x.location.getColumnNumber +
-                                            ":" + x.location.getLineNumber +
-                                            ") token " + x.toString)
-          case _ => new ParsingFailure("Parsing failed")
-        }
+  override protected def parsingFailure(inputStream : CPSStream) : ParsingFailure = {
+    val inputStreamNoEmptyPositive = CPSStreamHelperMethods.removeWhileEmptyPositive(inputStream)
+    if (inputStreamNoEmptyPositive.isEmpty) {
+      new ParsingFailure("Parsing failed")
+    } else {
+      inputStreamNoEmptyPositive.head._1 match {
+        case Some(x) => new ParsingFailure("Parsing failed offset [" +
+                                           x.location.getCharacterOffset +
+                                          "] (" + x.location.getColumnNumber +
+                                          ":" + x.location.getLineNumber +
+                                          ") token " + x.toString)
+        case _ => new ParsingFailure("Parsing failed")
       }
-      throw failure
     }
   }
 
@@ -312,7 +310,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
   /**
    * This allows for automatic conversion toward an EvStartMatcher from a String.
    */
-  implicit def string2EvStartMatcher(text : String)(implicit nameSpaceMatcher :NameSpaceMatcher) : EvStartMatcher = new LocalPartEvStartMatcher(text)(nameSpaceMatcher)
+  implicit def string2EvStartMatcher(text : String)(implicit nameSpaceMatcher :NameSpaceMatcher) : EvStartMatcher = new LocalPartEvStartMatcher(text)(using nameSpaceMatcher)
   /**
    * Matches an EvElemEnd
    */
@@ -343,14 +341,14 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
       new ElementMatcherTaker(matcher)
     }
     def apply(name : String)(implicit nameSpaceMatcher :NameSpaceMatcher) : ElementMatcherTaker = {
-      apply(new LocalPartEvEndMatcher(name)(nameSpaceMatcher))
+      apply(new LocalPartEvEndMatcher(name)(using nameSpaceMatcher))
     }
   }
   /**
    * Shortcut to take text.
    * Can fake a empty text by using the ? cardinality operator.
    */
-  val takeText = (new ElementMatcherTaker(new EvTextTypeMatcher()))?
+  val takeText = (new ElementMatcherTaker(new EvTextTypeMatcher())).?
 
   /**
    * Shortcut to take space or comment.
@@ -391,7 +389,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
     /**
      * Serialise a XMLResultStream into a XML form.
      */
-    def serializeXMLResultStream(evStream : =>CPSStream, writer : Writer) {
+    def serializeXMLResultStream(evStream : =>CPSStream, writer : Writer): Unit = {
       val outputFactory : WstxOutputFactory = new WstxOutputFactory()
       outputFactory.configureForSpeed()
       val xmlStreamWriter : XMLStreamWriter = outputFactory.createXMLStreamWriter(writer)
@@ -402,7 +400,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
     /**
      * SerializeXMLResultStreeam
      */
-    def serializeXMLResultStreamToXMLStreamWriter(evStream : =>CPSStream, writer : XMLStreamWriter) {
+    def serializeXMLResultStreamToXMLStreamWriter(evStream : =>CPSStream, writer : XMLStreamWriter): Unit = {
       evStream foreach (_ match {
                 case (Some(xmlEvent : XMLEvent), true) => xmlEvent.appendTo(writer)
                 case (None, true) => (new EvComment("EmptyPositive")).appendTo(writer)
@@ -432,7 +430,7 @@ class CPSXMLModel[@specialized Context] extends CPSModelSerializable[XMLEvent, C
     /**
      * Serialize to an objectOutputStream serialized/binary XMLEvent.
      */
-    def dehydrate(evStream: CPSStream, dataOut: ObjectOutputStream) {
+    def dehydrate(evStream: CPSStream, dataOut: ObjectOutputStream): Unit = {
       evStream.foreach(x => {dataOut.writeObject(x._1.get)})
     }
   }

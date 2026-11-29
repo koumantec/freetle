@@ -39,7 +39,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testDeepFilter() {
+  def testDeepFilter(): Unit = {
     val s : CPSStream = List(
       createStartElem("body"),
       createStartElem("body"),
@@ -62,7 +62,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
   
   @Test
-  def testDropFilter() {
+  def testDropFilter(): Unit = {
     val evStream = loadStreamFromResource("/org/freetle/input.xml")
 
     val t = <("input") ~
@@ -71,7 +71,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
                    takeText   ~
                    </("value")) -> drop) ~
                   </("message")
-                )+) ~ </("input")
+                ).+) ~ </("input")
     val tmeta = t.metaProcess(new SpaceSkipingMetaProcessor())
     val r = CPSStreamHelperMethods.removeAllEmptyPositive(tmeta(filterIdentity, filterIdentity)(evStream, new TstXMLContext()))
     assertAllResult(r, "Result : [" + serializeWithResult(r) + "]" )
@@ -83,7 +83,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testPushToContext() {
+  def testPushToContext(): Unit = {
     val cfilterIdentityWithContextSuccess = new CFilterIdentityWithContext()
     val cfilterIdentityWithContextFailure = new CFilterIdentityWithContext()
     val c = new TstXMLContext(name = "before")
@@ -103,7 +103,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testTakeSpace() {
+  def testTakeSpace(): Unit = {
     val ev = createStartElem("a")
     assertFalse(new EvCommentTypeMatcher()(ev))
     assertFalse(new SpaceOrCommentMatcher()(ev))
@@ -114,7 +114,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testChoice() {
+  def testChoice(): Unit = {
     val evStream = loadStreamFromResource("/org/freetle/input.xml")
 
     val t = <("input") ~
@@ -130,7 +130,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
                    </("value")) -> drop) ~
                   </("message")
                 )
-            +) ~ </("input")
+            .+) ~ </("input")
 
     val tmeta = t.metaProcess(new SpaceSkipingMetaProcessor())
     val r = CPSStreamHelperMethods.removeAllEmptyPositive(tmeta(filterIdentity, filterIdentity)(evStream, new TstXMLContext()))
@@ -143,7 +143,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testEmptyString() {
+  def testEmptyString(): Unit = {
     logger.info("testEmptyString")
     val c = new TstXMLContext()
     val input = """
@@ -159,7 +159,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testTakeTextHello() {
+  def testTakeTextHello(): Unit = {
     logger.info("testTakeTextHello")
     val c = new TstXMLContext()
     val input = """
@@ -175,7 +175,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testTakeTextHelloToContext() {
+  def testTakeTextHelloToContext(): Unit = {
     logger.info("testTakeTextHelloToContext")
     val c = new TstXMLContext()
     val input = """
@@ -194,7 +194,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testTakeTextEmptyToContext() {
+  def testTakeTextEmptyToContext(): Unit = {
     logger.info("testTakeTextEmptyToContext")
     val c = new TstXMLContext()
     val input = """
@@ -213,7 +213,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testTakeTextSecondEmptyToContext() {
+  def testTakeTextSecondEmptyToContext(): Unit = {
     logger.info("testTakeTextSecondEmptyToContext")
     val c = new TstXMLContext()
     val input = """
@@ -232,7 +232,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testTakeTextWhiteSpaceToContext() {
+  def testTakeTextWhiteSpaceToContext(): Unit = {
     logger.info("testTakeTextWhiteSpaceToContext")
     val c = new TstXMLContext()
     val input = """
@@ -251,7 +251,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testNoTagText() {
+  def testNoTagText(): Unit = {
     logger.info("testNoTagText")
     val c = new TstXMLContext()
     val input = """
@@ -278,7 +278,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testSumming() {
+  def testSumming(): Unit = {
 
 
 
@@ -310,7 +310,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
                          sumTaker ~
                     </("value") ~
                   </("message")
-                )*) ~
+                ).*) ~
             </("input")
     val tmeta = t.metaProcess(new SpaceSkipingMetaProcessor())
     val cfilterIdentityWithContextSuccess = new CFilterIdentityWithContext()
@@ -323,7 +323,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
   }
 
   @Test
-  def testPushNode() {
+  def testPushNode(): Unit = {
     val p = new PushNode(x => x match {
       case Some(a) => <hello v="helloA">hello</hello>
       case None => <hello/>

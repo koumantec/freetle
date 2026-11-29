@@ -24,14 +24,14 @@ trait TestHelperMethods[Element, Context] extends CPSModel[Element, Context] {
   /**
    * Asserts that there are only Results in the stream.
    */
-  def assertAllResult( r : CPSStream, str : String = null) {
+  def assertAllResult( r : CPSStream, str : String = null): Unit = {
     r.foreach(x => assertTrue(str, x._2))
   }
 
   /**
    * Asserts that there are only Tails in the stream.
    */
-  def assertAllTail(r : CPSStream) {
+  def assertAllTail(r : CPSStream): Unit = {
     r.foreach(x => assertTrue(!x._2))
   }
 
@@ -43,7 +43,7 @@ trait TestHelperMethods[Element, Context] extends CPSModel[Element, Context] {
   /**
    * Constrains that after the first Tail, there is only Tails.
    */
-  def constraintResultsThenTails(x : CPSStream) {
+  def constraintResultsThenTails(x : CPSStream): Unit = {
     assertAllTail(findFirstTail(x))
   }
 

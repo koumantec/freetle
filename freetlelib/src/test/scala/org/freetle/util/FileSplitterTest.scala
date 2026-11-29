@@ -26,7 +26,7 @@ class FileSplitterTest extends CPSXMLModel[FileSplitterContext] with FileSplitte
 
 
   @Test
-  def test() {
+  def test(): Unit = {
     val str = """<Document>
     <File><doc1>euhgzuie zeufhenuzehf fzehfeuiezh1</doc1></File>
     <File><doc2>euhgzuie zeufhenuzehf fzehfeuiezh2</doc2></File>
