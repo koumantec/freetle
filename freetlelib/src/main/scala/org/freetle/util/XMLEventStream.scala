@@ -51,7 +51,7 @@ class SourceReader(src: Source) extends Reader {
 /**
  * Helper class to read a Source as a Reader.
  */
-class StreamReader(stream: =>Stream[Char]) extends Reader {
+class StreamReader(stream: =>LazyList[Char]) extends Reader {
   var src = stream
   override def read(arr : Array[Char], start : Int, sz : Int) : Int = {
     var i = start
@@ -93,14 +93,14 @@ object XMLEventStream {
 }
 /**
  * Transform a Source a XMLEvent Iterator for the purpose of making it a Stream afterward.
- * NB: You can create a stream from this using Stream.fromIterator().
+ * NB: You can create a stream from this using LazyList.from().
  */
 final class XMLEventStream(src: Any, xsdURL : String = null) extends Iterator[XMLEvent] {
 
 
   val input : XMLStreamReader2 = src match {
       case in : InputStream => XMLEventStream.factory.createXMLStreamReader(in).asInstanceOf[XMLStreamReader2]
-      case stream : Stream[Char @unchecked] => XMLEventStream.factory.createXMLStreamReader(new StreamReader(stream)).asInstanceOf[XMLStreamReader2]
+      case stream : LazyList[Char @unchecked] => XMLEventStream.factory.createXMLStreamReader(new StreamReader(stream)).asInstanceOf[XMLStreamReader2]
       case src :Source => XMLEventStream.factory.createXMLStreamReader("default.xml", new SourceReader(src)).asInstanceOf[XMLStreamReader2]
   }
   if (xsdURL != null) {

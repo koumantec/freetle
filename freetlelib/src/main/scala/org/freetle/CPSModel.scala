@@ -17,7 +17,6 @@ package org.freetle
 
 import collection.mutable.ListBuffer
 import collection.immutable.TreeMap
-import scala.annotation.tailrec
 
 
 /**
@@ -38,7 +37,7 @@ trait CPSModelTypeDefinition[@specialized Element, @specialized Context] {
    *  * At a certain rank the stream, all elements are tail (i.e. _2 == false)
    *  * Before that certain rank, all elements are results (there can possibly be no result at all)
    */
-  type CPSStream = Stream[CPSTupleElement]
+  type CPSStream = LazyList[CPSTupleElement]
 
   /**
    * CFilter type is the basic type of transformations in Freetle.
@@ -78,42 +77,11 @@ trait CPSModelHelperExtension[@specialized Element, @specialized Context] extend
     }
 
     /**
-     * Lazy `takeWhile` on a CPSStream.
-     *
-     * Since Scala 2.13, `Stream` no longer overrides `takeWhile`, `dropWhile` and `span`: the
-     * generic versions rebuild a new Stream on top of an Iterator over the original one.
-     * Applied repeatedly (once per matched item), these layers pile up and make every
-     * transformation quadratic in time and stack depth. These helpers restore the
-     * Scala 2.11 behaviour (sharing the original tail).
-     */
-    def takeWhileStream(inputStream : CPSStream, p : CPSTupleElement => Boolean) : CPSStream =
-      if (inputStream.isEmpty || !p(inputStream.head))
-        Stream.empty
-      else
-        Stream.cons(inputStream.head, takeWhileStream(inputStream.tail, p))
-
-    /**
-     * `dropWhile` on a CPSStream that returns a suffix of the original stream (no copy).
-     */
-    @tailrec
-    def dropWhileStream(inputStream : CPSStream, p : CPSTupleElement => Boolean) : CPSStream =
-      if (!inputStream.isEmpty && p(inputStream.head))
-        dropWhileStream(inputStream.tail, p)
-      else
-        inputStream
-
-    /**
-     * `span` on a CPSStream: lazy prefix, and suffix shared with the original stream.
-     */
-    def spanStream(inputStream : CPSStream, p : CPSTupleElement => Boolean) : (CPSStream, CPSStream) =
-      (takeWhileStream(inputStream, p), dropWhileStream(inputStream, p))
-
-    /**
      * removes all the empty Positives in the stream.
      */
     def removeAllEmptyPositive(inputStream : CPSStream) : CPSStream = {
-      val (result, leftover) = spanStream(inputStream, _._2)
-      result.filter(isNotEmptyPositive).append(leftover)
+      val (result, leftover) = inputStream.span(_._2)
+      result.filter(isNotEmptyPositive).lazyAppendedAll(leftover)
     }
 
     /**
@@ -141,7 +109,7 @@ trait CPSModelHelperExtension[@specialized Element, @specialized Context] extend
      * ahead.
      */
     @inline def appendPositiveStream(inputStream : CPSStream) : CPSStream = if (!isPositive(inputStream))
-                                                                          Stream.cons(CPSStreamHelperMethods.constantEmptyPositive, inputStream)
+                                                                          LazyList.cons(CPSStreamHelperMethods.constantEmptyPositive, inputStream)
                                                                         else
                                                                           inputStream
 
@@ -406,7 +374,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
           if (inputStream.head._2) { // It is Result.
             inputStream.head._1 match {
               case None => this(inputStream.tail, context) // Empty positive to trim.
-              case Some(_) => Stream.cons(inputStream.head, this(inputStream.tail, context)) // Non empty positive to skip.
+              case Some(_) => LazyList.cons(inputStream.head, this(inputStream.tail, context)) // Non empty positive to skip.
             }
           } else {
             continuationFilter(inputStream, context)
@@ -568,12 +536,12 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
   def repeat(transform : ChainedTransformRoot, minOccurs : Int, maxOccurs : Int = -1) : ChainedTransformRoot = {
 
 
-    val constStream = Stream.continually(transform).take(minOccurs)
+    val constStream = LazyList.continually(transform).take(minOccurs)
 
     val optionalLength= maxOccurs - minOccurs
 
     val allStream = if (optionalLength > 0)
-                      constStream.append(Stream.continually(transform.?).take(optionalLength))
+                      constStream.lazyAppendedAll(LazyList.continually(transform.?).take(optionalLength))
                     else
                       constStream
 
@@ -626,7 +594,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
       else {
         val streamNoEmptyPositive = CPSStreamHelperMethods.removeWhileEmptyPositive(inputStream)
         if (matcher(streamNoEmptyPositive.head._1.get))
-          Stream.cons( (streamNoEmptyPositive.head._1, true), streamNoEmptyPositive.tail)
+          LazyList.cons( (streamNoEmptyPositive.head._1, true), streamNoEmptyPositive.tail)
         else
           inputStream
       }
@@ -643,7 +611,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
     
     def partialapply(inputStream : CPSStream) : CPSStream = {
       if (CPSStreamHelperMethods.isPositive(inputStream))
-        CPSStreamHelperMethods.appendPositiveStream(CPSStreamHelperMethods.dropWhileStream(inputStream, _._2))
+        CPSStreamHelperMethods.appendPositiveStream(inputStream.dropWhile(_._2))
       else
         inputStream
     }
@@ -666,12 +634,12 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
   abstract class StatefulSelector[State] extends AbstractStatefulSelector[State] {
     final def recurse(inputStream : CPSStream, currentState : State) : CPSStream = {
       if (inputStream.isEmpty)
-        Stream.empty
+        LazyList.empty
       else
       if (conditionToStop(currentState)) {
         inputStream
       } else
-        Stream.cons( (inputStream.head._1, true),
+        LazyList.cons( (inputStream.head._1, true),
                     recurse(inputStream.tail, accumulate(currentState, inputStream.head._1)))
     }
   }
@@ -682,7 +650,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
   abstract class StatefulSelectorUntil[State] extends AbstractStatefulSelector[State] {
     final def recurse(inputStream : CPSStream, currentState : State) : CPSStream = {
       if (inputStream.isEmpty)
-        Stream.empty
+        LazyList.empty
       else
         if (conditionToStop(currentState))
           inputStream
@@ -691,7 +659,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
           if (conditionToStop(computedState))
                inputStream
           else
-               Stream.cons( (inputStream.head._1, true),
+               LazyList.cons( (inputStream.head._1, true),
                       recurse(inputStream.tail, computedState))
 
         }
@@ -701,11 +669,11 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
   /**
    * Base class to push from context.
    */
-  class PushFromContext(val generator : Context => Stream[Element]) extends ContextReadingTransform {
+  class PushFromContext(val generator : Context => LazyList[Element]) extends ContextReadingTransform {
     def metaProcess(metaProcessor: MetaProcessor) = metaProcessor.processTransform(this, () => { this })
     def partialapply(inputStream : CPSStream, context : Context) : CPSStream = {
 
-        CPSStreamHelperMethods.appendPositiveStream((generator(context) map ( x => (Some(x), true)))).append(inputStream)
+        CPSStreamHelperMethods.appendPositiveStream((generator(context) map ( x => (Some(x), true)))).lazyAppendedAll(inputStream)
       }
   }
 
@@ -740,9 +708,12 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
         val successCF = new CFilterIdentityWithContext()
         val result = tokenizerRealized(successCF, failureCF)(currentStream, currentContext)
 
-        val resultTuple = CPSStreamHelperMethods.spanStream(result, p => p._2)
+        val resultTuple = result.span(p => p._2)
+        // LazyList.span is fully lazy: walk the results now so that the tokenizer's continuation
+        // (successCF or failureCF) has been called before we inspect it.
+        resultTuple._2.isEmpty
         if (failureCF.isApplied) {
-          headPart = Stream.Empty
+          headPart = LazyList.empty
           tailPart = currentStream
         } else {
           headPart = resultTuple._1
@@ -761,7 +732,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
       val treeMap = TreeMap.empty[String, CPSStream] ++ ((listBuffer map (generator(keyExtractorRealized)(_, context))).iterator)
 
       // get all values then flatten them into an unique stream.
-      val resultStream = treeMap.values.flatten.toStream append tailPart
+      val resultStream = treeMap.values.flatten.to(LazyList).lazyAppendedAll(tailPart)
       success(resultStream, context)
     }
 

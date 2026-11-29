@@ -30,12 +30,12 @@ import javax.xml.stream.{XMLStreamWriter, Location}
 sealed abstract class XMLEvent extends Externalizable {
   var location : Location = null
   var namespaceContext : NamespaceContext = null
-  override def toString: String = toStream.mkString
+  override def toString: String = toLazyList.mkString
 
-  final def toStream:  Stream[Char] = {
+  final def toLazyList: LazyList[Char] = {
     var sb = new StringWriter()
     appendWriter(sb)
-    sb.toString.toStream
+    sb.toString.to(LazyList)
   }
 
   /**

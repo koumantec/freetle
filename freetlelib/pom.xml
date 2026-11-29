@@ -128,9 +128,6 @@
             <arg>${java.version}</arg>
             <arg>-deprecation</arg>
             <arg>-feature</arg>
-            <!-- CPSStream is part of the public API and still relies on the deprecated scala.Stream
-                 (see the Scala 3 migration notes): silence those deprecations only. -->
-            <arg>-Wconf:msg=Stream|toStream|lazyAppendedAll:s</arg>
           </args>
         </configuration>
       </plugin>

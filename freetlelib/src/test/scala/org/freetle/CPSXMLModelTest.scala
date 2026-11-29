@@ -51,7 +51,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
       createEndElem("a"),
       createEndElem("body"),
       createEndElem("body")
-      ).toStream map (x => (Some(x), false))
+      ).to(LazyList) map (x => (Some(x), false))
 
     val t = <("body") ~ <("body") ~ new DeepFilter()
     val r = t(filterIdentity, filterIdentity)(s, new TstXMLContext())
@@ -90,7 +90,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
     val s = List(
               new EvText("after"),
               new EvText(" night")
-            ).toStream.map(x => (Some(x), false))
+            ).to(LazyList).map(x => (Some(x), false))
     val t = new TakeTextToContext() {
       def pushToContext(text : String, context : TstXMLContext) : TstXMLContext = {
           context.copy(name = text)
@@ -108,9 +108,9 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
     assertFalse(new EvCommentTypeMatcher()(ev))
     assertFalse(new SpaceOrCommentMatcher()(ev))
     val t = takeSpace
-    assertEquals("EvElemStart", 0, lengthResult(t(filterIdentity, filterIdentity)(Stream((Some(ev), false)), null)))
-    assertEquals(0, lengthResult(t(filterIdentity, filterIdentity)(Stream((Some(new EvText("p")), false)), null)))
-    assertEquals(1, lengthResult(t(filterIdentity, filterIdentity)(Stream((Some(new EvText("        \t        ")), false)), null)))
+    assertEquals("EvElemStart", 0, lengthResult(t(filterIdentity, filterIdentity)(LazyList((Some(ev), false)), null)))
+    assertEquals(0, lengthResult(t(filterIdentity, filterIdentity)(LazyList((Some(new EvText("p")), false)), null)))
+    assertEquals(1, lengthResult(t(filterIdentity, filterIdentity)(LazyList((Some(new EvText("        \t        ")), false)), null)))
   }
 
   @Test
@@ -328,7 +328,7 @@ class CPSXMLModelTest extends CPSXMLModel[TstXMLContext]
       case Some(a) => <hello v="helloA">hello</hello>
       case None => <hello/>
     })
-    val resultS = p.apply(new CFilterIdentity(), new CFilterIdentity())(Stream.empty, new TstXMLContext())
+    val resultS = p.apply(new CFilterIdentity(), new CFilterIdentity())(LazyList.empty, new TstXMLContext())
     assertEquals("helloA", resultS.head._1 match {
       case Some(EvElemStart(name, attrs, namespcs)) => attrs.head._2
       case _ => "error"

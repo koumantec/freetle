@@ -315,7 +315,7 @@ class BenchmarkTest {
     val warmup = 4
     val testRetries = 5
     val sizes = (3 to 8).map(_ * 250)
-    //val sizes = Stream(1000)
+    //val sizes = LazyList(1000)
     val benchmarks = List(
          (x :Int) => new XSLTCaseBenchmark(nCatalog = x),
          (x :Int) => new IdentityCaseBenchmark(nCatalog = x),
