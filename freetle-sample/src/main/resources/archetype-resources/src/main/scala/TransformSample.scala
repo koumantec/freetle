@@ -19,7 +19,7 @@ import org.freetle.CPSXMLModel
 import org.freetle.meta.CPSMeta
 import java.io._
 
-case class TransformSampleContext
+case class TransformSampleContext()
 /**
  * A sample transformation for freetle
  */
@@ -27,7 +27,7 @@ class TransformSampleParser extends CPSXMLModel[TransformSampleContext] with CPS
   def header : ChainedTransformRoot = <("catalog")
   def footer : ChainedTransformRoot = </("catalog")
   def element : ChainedTransformRoot = <("cd") ~ </("cd")
-  def document :ChainedTransformRoot = header ~ ((element)+) ~ footer 
+  def document :ChainedTransformRoot = header ~ ((element).+) ~ footer
   def transform : ChainedTransformRoot = (document).metaProcess(new SpaceSkipingMetaProcessor())
 }
 
@@ -41,7 +41,7 @@ object TransformSampleMain extends TransformSampleTransformer {
     println("usage : transform <input file> [output file]")
   }
   
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     if (args.length > 2 || args.length == 0) {
       println("Wrong number of arguments")
       usage()

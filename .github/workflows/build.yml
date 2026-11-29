@@ -1,0 +1,28 @@
+name: Build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build and test freetle
+        working-directory: freetlelib
+        run: mvn -B install
+      - name: Build and test the archetype sample
+        run: |
+          cp -r freetle-sample/src/main/resources/archetype-resources "$RUNNER_TEMP/sample"
+          cd "$RUNNER_TEMP/sample"
+          sed -i 's/\${groupId}/sample/; s/\${artifactId}/sample/; s/\${version}/1.0/' pom.xml
+          sed -i 's/\${groupId}/sample/' src/main/scala/*.scala src/test/scala/*.scala
+          mvn -B test

@@ -17,6 +17,7 @@ package org.freetle
 
 import collection.mutable.ListBuffer
 import collection.immutable.TreeMap
+import scala.annotation.tailrec
 
 
 /**
@@ -77,10 +78,41 @@ trait CPSModelHelperExtension[@specialized Element, @specialized Context] extend
     }
 
     /**
+     * Lazy `takeWhile` on a CPSStream.
+     *
+     * Since Scala 2.13, `Stream` no longer overrides `takeWhile`, `dropWhile` and `span`: the
+     * generic versions rebuild a new Stream on top of an Iterator over the original one.
+     * Applied repeatedly (once per matched item), these layers pile up and make every
+     * transformation quadratic in time and stack depth. These helpers restore the
+     * Scala 2.11 behaviour (sharing the original tail).
+     */
+    def takeWhileStream(inputStream : CPSStream, p : CPSTupleElement => Boolean) : CPSStream =
+      if (inputStream.isEmpty || !p(inputStream.head))
+        Stream.empty
+      else
+        Stream.cons(inputStream.head, takeWhileStream(inputStream.tail, p))
+
+    /**
+     * `dropWhile` on a CPSStream that returns a suffix of the original stream (no copy).
+     */
+    @tailrec
+    def dropWhileStream(inputStream : CPSStream, p : CPSTupleElement => Boolean) : CPSStream =
+      if (!inputStream.isEmpty && p(inputStream.head))
+        dropWhileStream(inputStream.tail, p)
+      else
+        inputStream
+
+    /**
+     * `span` on a CPSStream: lazy prefix, and suffix shared with the original stream.
+     */
+    def spanStream(inputStream : CPSStream, p : CPSTupleElement => Boolean) : (CPSStream, CPSStream) =
+      (takeWhileStream(inputStream, p), dropWhileStream(inputStream, p))
+
+    /**
      * removes all the empty Positives in the stream.
      */
     def removeAllEmptyPositive(inputStream : CPSStream) : CPSStream = {
-      val (result, leftover) = inputStream.span(_._2)
+      val (result, leftover) = spanStream(inputStream, _._2)
       result.filter(isNotEmptyPositive).append(leftover)
     }
 
@@ -146,7 +178,7 @@ trait CPSModelHelperExtension[@specialized Element, @specialized Context] extend
  *  example of an expression defined as:
  *
  *  {{{
- *  val t = 'a' ~ ('b'*) ~ ('a' | 'c')
+ *  val t = 'a' ~ ('b').* ~ ('a' | 'c')
  *  }}}
  *
  * <object type="image/svg+xml" data="expression.svg" width="348" height="330">
@@ -195,9 +227,15 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
    */
   class FailsCFilter extends CFilter {
     def apply(inputStream : CPSStream, context : Context) : CPSStream = {
-      throw new ParsingFailure("Parsing failed")
+      throw parsingFailure(inputStream)
     }
   }
+
+  /**
+   * Builds the exception raised by [[FailsCFilter]].
+   * Subclasses can override it to give a more detailed message.
+   */
+  protected def parsingFailure(inputStream : CPSStream) : ParsingFailure = new ParsingFailure("Parsing failed")
 
 
   /**
@@ -248,7 +286,17 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
    * Abstract class for all transformations.
    * It defines many shortcuts for operators.
    */
-  abstract sealed class ChainedTransformRoot extends ChainedTransform with MetaProcessable {
+  abstract sealed class ChainedTransformRoot extends MetaProcessable {
+    /**
+     * Builds the CFilter of this transformation given its success and failure continuations
+     * (same signature as [[ChainedTransform]]).
+     *
+     * Note: Scala 3 does not generate the `Function2.apply` bridge for a class extending a
+     * function type with by-name parameters, so ChainedTransformRoot no longer extends
+     * `ChainedTransform` directly and declares `apply` itself.
+     */
+    def apply(success : =>CFilter, failure : =>CFilter) : CFilter
+
     /**
      * A shortcut to the sequence operator.
      * {{{
@@ -394,7 +442,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
               metaProcessor.processBinaryOperator(this, new ComposeOperator(_, _), left, right)
     lazy val leftRealized : ChainedTransformRoot = left
     lazy val rightRealized : ChainedTransformRoot = right
-    @inline private def forceStream(result: CPSStream, identitySuccess: CFilterIdentityWithContext, identityFailure: CFilterIdentityWithContext) {
+    @inline private def forceStream(result: CPSStream, identitySuccess: CFilterIdentityWithContext, identityFailure: CFilterIdentityWithContext): Unit = {
       var these = result
       while (!identitySuccess.isApplied && !identityFailure.isApplied && !these.tail.isEmpty) these = these.tail
     }
@@ -525,12 +573,12 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
     val optionalLength= maxOccurs - minOccurs
 
     val allStream = if (optionalLength > 0)
-                      constStream.append(Stream.continually(transform?).take(optionalLength))
+                      constStream.append(Stream.continually(transform.?).take(optionalLength))
                     else
                       constStream
 
     allStream reduce(
-      (first : ChainedTransformRoot, then : ChainedTransformRoot) => new SequenceOperator(first,  then) )
+      (first : ChainedTransformRoot, next : ChainedTransformRoot) => new SequenceOperator(first, next) )
   }
 
   /**
@@ -595,7 +643,7 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
     
     def partialapply(inputStream : CPSStream) : CPSStream = {
       if (CPSStreamHelperMethods.isPositive(inputStream))
-        CPSStreamHelperMethods.appendPositiveStream(inputStream.dropWhile(_._2))
+        CPSStreamHelperMethods.appendPositiveStream(CPSStreamHelperMethods.dropWhileStream(inputStream, _._2))
       else
         inputStream
     }
@@ -687,12 +735,12 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
       // Split the stream into the listBuffer.
       var headPart : CPSStream = null
       var tailPart : CPSStream = null
-      do  {
+      while ({  {
         val failureCF = new CFilterIdentityWithContext()
         val successCF = new CFilterIdentityWithContext()
         val result = tokenizerRealized(successCF, failureCF)(currentStream, currentContext)
 
-        val resultTuple = result.span(p => p._2)
+        val resultTuple = CPSStreamHelperMethods.spanStream(result, p => p._2)
         if (failureCF.isApplied) {
           headPart = Stream.Empty
           tailPart = currentStream
@@ -705,12 +753,12 @@ class CPSModel[@specialized Element, @specialized Context] extends CPSModelHelpe
         if (!headPart.isEmpty) {
           listBuffer.append(headPart)
         }
-      } while (!headPart.isEmpty)
+      } ; !headPart.isEmpty}) ()
       currentStream = null
       headPart = null
 
       // Insert all the listBuffer into a TreeMap.
-      val treeMap = TreeMap.empty[String, CPSStream] ++ ((listBuffer map (generator(keyExtractorRealized)(_, context))).toIterator)
+      val treeMap = TreeMap.empty[String, CPSStream] ++ ((listBuffer map (generator(keyExtractorRealized)(_, context))).iterator)
 
       // get all values then flatten them into an unique stream.
       val resultStream = treeMap.values.flatten.toStream append tailPart

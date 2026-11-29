@@ -42,9 +42,9 @@ sealed abstract class XMLEvent extends Externalizable {
    * Testing purposes only. Use appendTo instead.
    * @param writer
    */
-  def appendWriter(writer : Writer)
+  def appendWriter(writer : Writer): Unit
 
-  def appendTo(serializer : XMLStreamWriter)
+  def appendTo(serializer : XMLStreamWriter): Unit
 }
 
 /**
@@ -54,13 +54,13 @@ sealed abstract class XMLEvent extends Externalizable {
 case class QName(var namespaceURI : String = XMLConstants.NULL_NS_URI,
                  var localPart: String = null,
                  var prefix : String = XMLConstants.DEFAULT_NS_PREFIX) extends Externalizable {
-  def readExternal(in: ObjectInput) {
+  def readExternal(in: ObjectInput): Unit = {
     namespaceURI = in.readUTF
     localPart = in.readUTF
     prefix = in.readUTF
   }
 
-  def writeExternal(out: ObjectOutput) {
+  def writeExternal(out: ObjectOutput): Unit = {
     out.writeUTF(this.namespaceURI)
     out.writeUTF(this.localPart)
     out.writeUTF(this.prefix)
@@ -71,7 +71,7 @@ case class QName(var namespaceURI : String = XMLConstants.NULL_NS_URI,
 @SerialVersionUID(32003)
 case class EvElemStart(var name : QName = null, var attributes : Map[QName, String] = null, var namespaces : Map[String, String] = null) extends XMLEvent {
   final def this() = this(null, null)
-  private final def buildAttrStringBuffer(sb :Writer)(j : (QName, String)) {
+  private final def buildAttrStringBuffer(sb :Writer)(j : (QName, String)): Unit = {
     sb.append(' ')
     if (j._1.prefix.length() != 0) {
       sb.append(j._1.prefix)
@@ -84,7 +84,7 @@ case class EvElemStart(var name : QName = null, var attributes : Map[QName, Stri
     sb.append('"')
   }
 
-  private final def buildNamespaceStringBuffer(sb :Writer)(j : (String, String)) {
+  private final def buildNamespaceStringBuffer(sb :Writer)(j : (String, String)): Unit = {
     sb.append(' ')
     sb.append("xmlns")
     if (!XMLConstants.DEFAULT_NS_PREFIX.equals(j._1)) {
@@ -97,7 +97,7 @@ case class EvElemStart(var name : QName = null, var attributes : Map[QName, Stri
     sb.append('"')
   }
 
-  final def appendWriter(sb: Writer) {
+  final def appendWriter(sb: Writer): Unit = {
     sb.append('<')
     if (name.prefix.length() != 0) {
       sb.append(name.prefix)
@@ -120,7 +120,7 @@ case class EvElemStart(var name : QName = null, var attributes : Map[QName, Stri
     sb.append('>')
   }
 
-  final def appendTo(serializer : XMLStreamWriter) {
+  final def appendTo(serializer : XMLStreamWriter): Unit = {
     serializer.writeStartElement(name.prefix, name.localPart, name.namespaceURI)
     if (attributes != null) {
       attributes.foreach[Unit](
@@ -139,7 +139,7 @@ case class EvElemStart(var name : QName = null, var attributes : Map[QName, Stri
     }
   }
 
-  def readExternal(in: ObjectInput) {
+  def readExternal(in: ObjectInput): Unit = {
     this.name = new QName()
     this.name.readExternal(in)
     val sizeAttr = in.readInt
@@ -157,7 +157,7 @@ case class EvElemStart(var name : QName = null, var attributes : Map[QName, Stri
     }).toMap[String, String]
   }
 
-  def writeExternal(out: ObjectOutput) {
+  def writeExternal(out: ObjectOutput): Unit = {
     this.name.writeExternal(out)
     out.writeInt(this.attributes.size)
     this.attributes.foreach[Unit]( x => {
@@ -183,7 +183,7 @@ case class EvElemStart(var name : QName = null, var attributes : Map[QName, Stri
 @SerialVersionUID(32004)
 case class EvElemEnd(var name : QName) extends XMLEvent {
   final def this() = this(null)
-  final def appendWriter(sb: Writer) {
+  final def appendWriter(sb: Writer): Unit = {
     sb.append('<')
     sb.append('/')
     if (name.prefix.length() != 0) {
@@ -194,16 +194,16 @@ case class EvElemEnd(var name : QName) extends XMLEvent {
     sb.append('>')
   }
 
-  final def appendTo(serializer : XMLStreamWriter) {
+  final def appendTo(serializer : XMLStreamWriter): Unit = {
     serializer.writeEndElement()
   }
 
-  def readExternal(in: ObjectInput) {
+  def readExternal(in: ObjectInput): Unit = {
     this.name = new QName()
     this.name.readExternal(in)
   }
 
-  def writeExternal(out: ObjectOutput) {
+  def writeExternal(out: ObjectOutput): Unit = {
     this.name.writeExternal(out)
   }
 }
@@ -211,19 +211,19 @@ case class EvElemEnd(var name : QName) extends XMLEvent {
 @SerialVersionUID(32005)
 case class EvText(var text : String) extends XMLEvent {
   final def this() = this(null)
-  final def appendWriter(sb: Writer) {
+  final def appendWriter(sb: Writer): Unit = {
     sb.append(text)
   }
 
-  final def appendTo(serializer : XMLStreamWriter) {
+  final def appendTo(serializer : XMLStreamWriter): Unit = {
     serializer.writeCharacters(text)
   }
 
-  def readExternal(in: ObjectInput) {
+  def readExternal(in: ObjectInput): Unit = {
     this.text = in.readUTF
   }
 
-  def writeExternal(out: ObjectOutput) {
+  def writeExternal(out: ObjectOutput): Unit = {
     out.writeUTF(this.text)
   }
 }
@@ -232,21 +232,21 @@ case class EvText(var text : String) extends XMLEvent {
 @SerialVersionUID(32006)
 case class EvEntityRef(var entity: String) extends XMLEvent {
   final def this() = this(null)
-  final def appendWriter(sb: Writer) {
+  final def appendWriter(sb: Writer): Unit = {
     sb.append('&')
     sb.append(entity)
     sb.append(';')
   }
 
-  final def appendTo(serializer : XMLStreamWriter) {
+  final def appendTo(serializer : XMLStreamWriter): Unit = {
     serializer.writeEntityRef(entity)
   }
 
-  def readExternal(in: ObjectInput) {
+  def readExternal(in: ObjectInput): Unit = {
     this.entity = in.readUTF
   }
 
-  def writeExternal(out: ObjectOutput) {
+  def writeExternal(out: ObjectOutput): Unit = {
     out.writeUTF(this.entity)
   }
 }
@@ -255,18 +255,18 @@ case class EvEntityRef(var entity: String) extends XMLEvent {
 @SerialVersionUID(32007)
 case class EvProcInstr(var target: String, var text: String) extends XMLEvent {
   final def this() = this(null, null)
-  final def appendWriter(sb: Writer) {}
+  final def appendWriter(sb: Writer): Unit = {}
 
-  final def appendTo(serializer : XMLStreamWriter) {
+  final def appendTo(serializer : XMLStreamWriter): Unit = {
     serializer.writeProcessingInstruction(target, text)
   }
 
-  final def readExternal(in: ObjectInput) {
+  final def readExternal(in: ObjectInput): Unit = {
     this.target = in.readUTF
     this.text = in.readUTF
   }
 
-  final def writeExternal(out: ObjectOutput) {
+  final def writeExternal(out: ObjectOutput): Unit = {
     out.writeUTF(this.target)
     out.writeUTF(this.text)
   }
@@ -276,21 +276,21 @@ case class EvProcInstr(var target: String, var text: String) extends XMLEvent {
 @SerialVersionUID(32008)
 case class EvComment(var text: String) extends XMLEvent {
   final def this() = this(null)
-  final def appendWriter(sb: Writer) {
+  final def appendWriter(sb: Writer): Unit = {
     sb.append("<!-- ")
     sb.append(text)
     sb.append(" -->")
   }
 
-  final def appendTo(serializer : XMLStreamWriter) {
+  final def appendTo(serializer : XMLStreamWriter): Unit = {
     serializer.writeComment(text)
   }
 
-  final def readExternal(in: ObjectInput) {
+  final def readExternal(in: ObjectInput): Unit = {
     this.text = in.readUTF
   }
 
-  final def writeExternal(out: ObjectOutput) {
+  final def writeExternal(out: ObjectOutput): Unit = {
     out.writeUTF(this.text)
   }
 }

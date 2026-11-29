@@ -32,7 +32,7 @@ case class XMLEventTestContext(a:Int)
 class XMLEventTest extends CPSXMLModel[XMLEventTestContext] with TestXMLHelperMethods[XMLEventTestContext] {
 
   @Test
-  def testXMLStreamEvent() {
+  def testXMLStreamEvent(): Unit = {
 
     try {
       new XMLEventStream(new ByteArrayInputStream("hello".getBytes), "file://./hello.xsd")
@@ -44,7 +44,7 @@ class XMLEventTest extends CPSXMLModel[XMLEventTestContext] with TestXMLHelperMe
   }
 
   @Test
-  def testLocationAndOffset() {
+  def testLocationAndOffset(): Unit = {
     val c = null
     val evStream : CPSStream = mloadStreamFromResource("/org/freetle/input2.xml", Some(c))
 
@@ -60,7 +60,7 @@ class XMLEventTest extends CPSXMLModel[XMLEventTestContext] with TestXMLHelperMe
   }
 
   @Test
-  def testSerialize() {
+  def testSerialize(): Unit = {
     val evStream = loadStreamFromResource("/org/freetle/input.xml")
     assertEquals("""<input xmlns="http://freetle.sf.net">
     <message pid="hello">
@@ -73,7 +73,7 @@ class XMLEventTest extends CPSXMLModel[XMLEventTestContext] with TestXMLHelperMe
   }
 
   @Test
-  def testExternalizable() {
+  def testExternalizable(): Unit = {
     val evStream = loadStreamFromResource("/org/freetle/input.xml")
     val baout = new ByteArrayOutputStream()
     val dataOut = new ObjectOutputStream(baout)

@@ -27,7 +27,7 @@ trait CPSMeta[Context] extends CPSXMLModel[Context] {
       if (th == drop || th == takeText || th.isInstanceOf[TakeTextToContext]) {
         th
       } else {
-        ((takeSpace)*) ~ instantiate()
+        ((takeSpace).*) ~ instantiate()
       }
     }
     def processUnaryOperator(th : UnaryOperator, instantiate : InstantiateUnaryOperator, underlying : =>ChainedTransformRoot) : ChainedTransformRoot = {

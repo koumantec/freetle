@@ -22,13 +22,13 @@ import util.Random
  */
 
 class RandomUtils extends Random {
-  def nextStringLetterOrDigit(sb :StringBuilder, i : Int) {
+  def nextStringLetterOrDigit(sb :StringBuilder, i : Int): Unit = {
      (1 to i).foreach(x => {
         var c = this.nextPrintableChar()
         while (!c.isLetterOrDigit) {
           c = this.nextPrintableChar()
         }
-       sb.append(c)
+        sb.append(c)
      })
     
   }

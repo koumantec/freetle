@@ -22,7 +22,6 @@ import util._
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.stream.{StreamResult, StreamSource}
 import java.io.{StringWriter, StringReader}
-import compat.Platform
 import net.sf.joost.trax.TransformerFactoryImpl
 
 
@@ -108,7 +107,7 @@ class FreetleCaseBenchmarkTransform extends BaseCaseBenchmarkTransform {
                        }
                     )
                     )
-                  )  *) ~
+                  ).*) ~
               (</("catalog"))
       val filterIdentity = new CFilterIdentity()
       val m = t.metaProcess(new SpaceSkipingMetaProcessor())
@@ -127,7 +126,7 @@ class BenchmarkTest {
 """
 
   val random = new RandomUtils()
-  def buildRandomCD(sb : StringBuilder) {
+  def buildRandomCD(sb : StringBuilder): Unit = {
     sb.append("<cd>\n")
 
     sb.append("<title>the ")
@@ -222,7 +221,7 @@ class BenchmarkTest {
     var resultStringWriter: StringWriter = null
 
 
-    def run() {
+    def run(): Unit = {
       source = new StreamSource(new StringReader(new String(catalogSource.getBytes)))
       resultStringWriter = new StringWriter()
       val result = new StreamResult(resultStringWriter)
@@ -263,7 +262,7 @@ class BenchmarkTest {
     var resultStringWriter: StringWriter = null
 
 
-    def run() {
+    def run(): Unit = {
       source = new StreamSource(new StringReader(new String(catalogSource.getBytes)))
       resultStringWriter = new StringWriter()
       val result = new StreamResult(resultStringWriter)
@@ -272,7 +271,7 @@ class BenchmarkTest {
       //assertEquals("", resultString) 
     }
 
-    def checkResult() {
+    def checkResult(): Unit = {
       // Finished Run.
       /*val resultString: String = resultStringWriter.toString
 
@@ -285,22 +284,22 @@ class BenchmarkTest {
   class FreetleCaseBenchmark(override val nCatalog : Int = 3) extends FreetleBenchmark(nCatalog : Int) {
     override val name = "freetle"
 
-    def run() {
+    def run(): Unit = {
       FreetleCaseBenchmark.transformer.run(catalogSource = catalogSource)
     }
 
-    def checkResult() {
+    def checkResult(): Unit = {
 
     }
   }
   class IdentityCaseBenchmark(override val nCatalog : Int = 3) extends FreetleBenchmark(nCatalog : Int) {
     override val name = "identity"
 
-    def run() {
+    def run(): Unit = {
       IdentityCaseBenchmark.transformer.run(catalogSource = catalogSource)
     }
 
-    def checkResult() {
+    def checkResult(): Unit = {
       //assertEquals("", result)
     }
   }
@@ -312,7 +311,7 @@ class BenchmarkTest {
   }
 
   @Test
-  def testXSLT() {
+  def testXSLT(): Unit = {
     val warmup = 4
     val testRetries = 5
     val sizes = (3 to 8).map(_ * 250)
@@ -326,7 +325,7 @@ class BenchmarkTest {
     val benchmarksRun = benchmarks.flatMap(f => sizes.map(f))
     val timings = benchmarksRun.map(x => {
         x.catalogSource = buildRandomCatalog(x.nCatalog)
-        Platform.collectGarbage()
+        System.gc()
         val r = (x.name, x.nCatalog, x.catalogSource.length, (x.runBenchmark(warmup + testRetries).drop(warmup).sum/testRetries))
         x.catalogSource = null
         r

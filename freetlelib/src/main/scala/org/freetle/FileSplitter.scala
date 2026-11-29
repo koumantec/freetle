@@ -28,7 +28,7 @@ import com.ctc.wstx.stax.WstxOutputFactory
  */
 
 trait FileSplitter[Context] extends CPSXMLModel[Context] {
-  val fileMatcher : ChainedTransformRoot = (((takeSpace*)  ~ <("File")) -> drop) ~  new DeepFilterUntil() ~
+  val fileMatcher : ChainedTransformRoot = (((takeSpace.*)  ~ <("File")) -> drop) ~  new DeepFilterUntil() ~
                                             (</("File") -> drop )
   /**
    * Serialise a XMLResultStream into a XML form.
@@ -37,7 +37,7 @@ trait FileSplitter[Context] extends CPSXMLModel[Context] {
                                writerConstructor : (Int, Writer) => Writer,
                                occurrence : Int = 0,
                                writerInput : Writer = null,
-                               context : Context) {
+                               context : Context): Unit = {
 
     // TODO in the event of an exception the current writer is not closed.
     val transformation = fileMatcher(new CFilterIdentity(), new CFilterIdentity())

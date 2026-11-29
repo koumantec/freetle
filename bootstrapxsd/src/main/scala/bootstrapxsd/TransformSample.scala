@@ -96,7 +96,7 @@ class TransformSampleParser extends CPSXMLModel[TransformSampleContext] with CPS
   def sequence : ChainedTransformRoot = startSequence ~ subitems ~ endSequence
   def choice : ChainedTransformRoot = startChoice ~ subitems ~ endChoice
   def complexType : ChainedTransformRoot = startComplexType ~ (sequence | choice) ~ endComplexType
-  def subitems : ChainedTransformRoot =  (element | complexType)*
+  def subitems : ChainedTransformRoot =  (element | complexType).*
   def document :ChainedTransformRoot = startSchema ~ (subitems) ~ endSchema
   def transform : ChainedTransformRoot = (document).metaProcess(new SpaceSkipingMetaProcessor())
 }
@@ -141,7 +141,7 @@ object TransformSampleMain extends TransformSampleTransformer(packageName = "boo
     println("usage : transform <input file> [output file]")
   }
   
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     if (args.length > 2 || args.length == 0) {
       println("Wrong number of arguments")
       usage()

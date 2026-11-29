@@ -35,39 +35,39 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
 
   
   @Test
-  def testCompose() {
+  def testCompose(): Unit = {
     val localMax = max.max(1000) // This is to prevent OutOfMemory problems.
     def createStream : CPSStream = {
       Stream.continually((Some('a'), false)).take(localMax).append(
           Stream.continually((Some('b'), false)).take(localMax)
         )
     }
-    val t = ((new ElementMatcherTaker(_.equals('a'))*) ~ (new ElementMatcherTaker(_.equals('b')))*) -> drop
+    val t = ((new ElementMatcherTaker(_.equals('a')).*) ~ (new ElementMatcherTaker(_.equals('b'))).*) -> drop
     val r = t(filterIdentity, filterIdentity)(createStream, new TstCPSStreamingContext())
     assertTrue(""+r, CPSStreamHelperMethods.isOnlyEmptyPositiveStream(r))
   }
 
   @Test
-  def testContextFreeCompose() {
+  def testContextFreeCompose(): Unit = {
 
     def createStream : CPSStream = {
       Stream.continually((Some('a'), false)).take(max).append(
         Stream.continually((Some('b'), false)).take(max)
       )
     }
-    val t = ((new ElementMatcherTaker(_.equals('a'))*) ~ (new ElementMatcherTaker(_.equals('b')))*) !-> drop
+    val t = ((new ElementMatcherTaker(_.equals('a')).*) ~ (new ElementMatcherTaker(_.equals('b'))).*) !-> drop
     val r = t(filterIdentity, filterIdentity)(createStream, new TstCPSStreamingContext())
     assertTrue(""+r, CPSStreamHelperMethods.isOnlyEmptyPositiveStream(r))
   }
 
   @Test
-  def testChoiceSimple() {
+  def testChoiceSimple(): Unit = {
     def createStream : CPSStream = {
       Stream.continually((Some('a'), false)).take(max).append(
           Stream.continually((Some('b'), false)).take(max)
         )
     }
-    val t = ((new ElementMatcherTaker(_.equals('a')) | new ElementMatcherTaker(_.equals('b')))+)
+    val t = ((new ElementMatcherTaker(_.equals('a')) | new ElementMatcherTaker(_.equals('b'))).+)
 
     t(filterIdentity, filterIdentity)(createStream, null).foreach(x => {
                                                                          assertTrue(" char : " + x._1, x._2)
@@ -76,7 +76,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   }
 
   @Test
-  def testChoiceBacktracking() {
+  def testChoiceBacktracking(): Unit = {
     def createStream : CPSStream = {
       Stream.continually(("aaab".toStream map (x => (Some(x), false)))).take(max).flatten
     }
@@ -94,7 +94,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
               ~ new ElementMatcherTaker(_.equals('a'))
               ~ new ElementMatcherTaker(_.equals('a'))
               ~ new ElementMatcherTaker(_.equals('b'))
-            ))*)
+            )).*)
 
     assertTrue(t(filterIdentity, filterIdentity)(createStream, null).exists(p => {
       val (x, y) = p
@@ -103,7 +103,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   }
 
   @Test
-  def testChoiceBacktrackingWithAdvanced() {
+  def testChoiceBacktrackingWithAdvanced(): Unit = {
     def createStream : CPSStream = {
       Stream.continually(("aaab".toStream map (x => (Some(x), false)))).take(max).flatten
     }
@@ -121,7 +121,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
               ~ new ElementMatcherTaker(_.equals('a'))
               ~ new ElementMatcherTaker(_.equals('a'))
               ~ new ElementMatcherTaker(_.equals('b'))
-            ))*)
+            )).*)
 
     t(filterIdentity, filterIdentity)(createStream, null).foreach(x => {
                                                                          assertTrue(" char : " + x._1, x._2)
@@ -130,7 +130,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   }
 
   @Test
-  def testChoiceNoBacktracking() {
+  def testChoiceNoBacktracking(): Unit = {
     def createStream : CPSStream = {
       Stream.continually(("aaab".toStream map (x => (Some(x), false)))).take(max).flatten
     }
@@ -145,7 +145,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
               new ElementMatcherTaker(_.equals('a'))
               ~ new ElementMatcherTaker(_.equals('a'))
               ~ new ElementMatcherTaker(_.equals('b'))
-            ))*)
+            )).*)
     
     t(filterIdentity, filterIdentity)(createStream, null).foreach(x => {
                                                                          assertTrue(" char : " + x._1, x._2)
@@ -154,7 +154,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   }
 
   @Test
-  def testSequence() {
+  def testSequence(): Unit = {
     def createStream : CPSStream = {
       Stream((Some('a'), false)).append(
           Stream((Some('b'), false))
@@ -172,15 +172,15 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   }
 
   @Test
-  def testSequenceWithZeroOrMore() {
+  def testSequenceWithZeroOrMore(): Unit = {
     def createStream : CPSStream = {
       Stream.continually((Some('a'), false)).take(max).append(
           Stream.continually((Some('b'), false)).take(max)
         )
     }
 
-    val t = ((new ElementMatcherTaker(_.equals('a'))*) ~
-                                (new ElementMatcherTaker(_.equals('b')))*)
+    val t = ((new ElementMatcherTaker(_.equals('a')).*) ~
+                                (new ElementMatcherTaker(_.equals('b'))).*)
 
 
     t(filterIdentity, filterIdentity)(createStream, null).
@@ -191,15 +191,15 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   }
 
   @Test
-  def testSequenceWithOneOrMore() {
+  def testSequenceWithOneOrMore(): Unit = {
     def createStream : CPSStream = {
       Stream.continually((Some('a'), false)).take(max).append(
           Stream.continually((Some('b'), false)).take(max)
         )
     }
 
-    val t = ((new ElementMatcherTaker(_.equals('a')))+) ~
-                                 ((new ElementMatcherTaker(_.equals('b')))+)
+    val t = ((new ElementMatcherTaker(_.equals('a'))).+) ~
+                                 ((new ElementMatcherTaker(_.equals('b'))).+)
 
     t(filterIdentity, filterIdentity)(createStream, null).
             foreach(x => {
@@ -212,7 +212,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
    * Prove how one can count the number of occurrence of a rule.
    */
   @Test
-  def testCounting() {
+  def testCounting(): Unit = {
     def createStream : CPSStream = Stream.continually((Some('a'), false)).take(max).append(Stream((Some('b'), false)))
     val t = ((new ElementMatcherTaker(_.equals('a')) -> new ContextWritingTransform {
       def metaProcess(metaProcessor : MetaProcessor) =
@@ -220,7 +220,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
        def apply(s : CPSStream, c : TstCPSStreamingContext) : (CPSStream, TstCPSStreamingContext) = {
          (s, c.copy(a = c.a+1))
        }
-    })+ ) ~ new ElementMatcherTaker(_.equals('b'))
+    }).+ ) ~ new ElementMatcherTaker(_.equals('b'))
 
     val filterIdentityWithContext = new CFilterIdentityWithContext();
     t(filterIdentityWithContext, filterIdentityWithContext)(createStream, new TstCPSStreamingContext(a = 0)).foreach(x => assertTrue(true))
@@ -229,10 +229,10 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   }
 
   @Test
-  def testTaker() {
+  def testTaker(): Unit = {
     def createStream : CPSStream = Stream.continually((Some('a'), false)).take(max)
 
-    val t = ((new ElementMatcherTaker(_.equals('a')))+)
+    val t = ((new ElementMatcherTaker(_.equals('a'))).+)
 
     t(filterIdentity, filterIdentity)(createStream, null).foreach(x => {
            assertTrue(x._2)
@@ -270,7 +270,7 @@ class CPSStreamingVerifyTest extends CPSModel[Char, TstCPSStreamingContext] {
   val takeAnyChar = new ElementMatcherTaker(x => true)
 
   @Test
-  def testSort() {
+  def testSort(): Unit = {
     val a = "zyx".toStream.map( x => (Some(x), false))
     val result = new SortOperator(takeAnyChar, takeAnyChar)(new CFilterIdentity(), new FailsCFilter())(a, new TstCPSStreamingContext())
     assertEquals("xyz", (result map (_._1.get)).mkString)
