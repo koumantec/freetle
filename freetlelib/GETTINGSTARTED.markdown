@@ -9,14 +9,11 @@ GETTING STARTED
 
 # Pre-requisite
 
-Freetle is built with Scala 3 (3.10) and targets Java 25: you need a JDK 25 and Maven 3.9 or later.
-
-No previous knowledge of Scala is pre-supposed here - Through it is advisable for one to further one's knowledge in Scala, once the basics of Freetle are acquired.
+Freetle is written in Java and targets Java 25: you need a JDK 25 and Maven 3.9 or later.
 
 # Choosing an IDE.
 
-While it is possible to use no IDE, it is greatly advised to use one.
-Amongst credible IDE with scala support, you can pick either Eclipse or Intellij IDEA.
+While it is possible to use no IDE, it is greatly advised to use one. Any Java IDE will do (Eclipse, IntelliJ IDEA...).
 
 # Introduction to freetle concepts.
 ## XML Events.
@@ -25,48 +22,40 @@ Freetle uses a Stax pull parser to read sequences of events from XML Files.
 
 ## Streams
 
-Freetle relies on [LazyLists](https://www.scala-lang.org/api/current/scala/collection/immutable/LazyList.html) of XML events
-(called streams below; they replaced the deprecated `scala.Stream`).
-Streams are basic scala datastructures which are used as input and output of freetle transformations.
-Streams are variations on Lists : They contain a finite, ordered suit of XML Events.
+Freetle relies on lazy lists of XML events (`org.freetle.util.LazyList`, called streams below).
+Streams are used as input and output of freetle transformations.
+Streams are variations on Lists : They contain a finite, ordered suite of XML Events.
 But they differ from Lists on their ability to be created on demand. They are said to be 'lazy'.
-For example, when a XML file is parsed into a Stream of `XMLEvents`, the XML file is _not_ loaded at once into memory :
-The Stream summons `XMLEvents` as needed.
+For example, when a XML file is parsed into a Stream of `XMLEvent`s, the XML file is _not_ loaded at once into memory :
+The Stream summons `XMLEvent`s as needed, and the events already processed can be garbage collected.
 Thus Streams are a very useful abstraction to limit memory usage while preserving the ability to write programs in an imperative manner.
 
 ## Context
 
-During transformations, a Context is used to store information for later use. 
-A Context is a scala class that may contain variables. It can be liked to a state of the parser.
+During transformations, a Context is used to store information for later use.
+A Context is any Java class, ideally an immutable record. It can be likened to a state of the parser.
 
 ## Context-Free Transformations
 
 Freetle provides various types of transformations.
 They come in two kinds :
 
- * Context-free transformations (which are derived from ContextFreeTransform).
- * Context-using or Context modifying transformations (which are derived from ContextWritingTransform or ContextReadingTransform).
+ * Context-free transformations (which are derived from `ContextFreeTransform`).
+ * Context-using or Context modifying transformations (which are derived from `ContextWritingTransform` or `ContextReadingTransform`).
 
 Transformation can be combined using operators.
 
-Since the move to Scala 3, the cardinality operators are called with a dot rather than in postfix position
-(Scala 3 parses `(t*)` as a vararg splice and `?` as a wildcard):
-
-    t.*   // zero or more   (formerly (t*))
-    t.+   // one or more    (formerly (t+))
-    t.?   // zero or one    (formerly (t?))
-
 # Creating a project using a maven artifact.
 
-	mvn archetype:generate -DarchetypeGroupId=org.freetle -DarchetypeArtifactId=freetle-archetype -DarchetypeVersion=1.0-SNAPSHOT 
+	mvn archetype:generate -DarchetypeGroupId=org.freetle -DarchetypeArtifactId=freetle-archetype -DarchetypeVersion=1.0-SNAPSHOT
 			       -DinteractiveMode=false -DgroupId=com.test -DartifactId=hello -Dpackage=com.test
 
 # Proposed Structure of your transformations.
 
 Freetle proposes a standard structure for transformations. This option is strongly encouraged but is not
-the only option, Freetle does not impose it. 
+the only option, Freetle does not impose it.
 
-	Parser 
+	Parser
 	   ^
 	   |
 	Transformer
@@ -76,15 +65,16 @@ the only option, Freetle does not impose it.
 A parser does not transform a stream, it merely matches the language grammar.
 The Parser is often generated from an other grammar description such as XML Schema.
 
-The parser comprehend a set of named methods (called often rules) :
+The parser comprehends a set of named methods (often called rules). The transforms and operators are inner
+classes and methods of the model, so a parser extends the model (`CPSXMLModel` for XML):
 
-```scala
-class TransformSampleParser extends CPSXMLModel[TransformSampleContext] with CPSMeta[TransformSampleContext] {
-    def header : ChainedTransformRoot = <("catalog")
-    def footer : ChainedTransformRoot = </("catalog")
-    def element : ChainedTransformRoot = <("cd") ~ </("cd")
-    def document :ChainedTransformRoot = header ~ ((element).+) ~ footer
-    def transform : ChainedTransformRoot = (document).metaProcess(new SpaceSkipingMetaProcessor())
+```java
+class TransformSampleParser extends CPSXMLModel<TransformSampleContext> {
+    ChainedTransformRoot header()    { return start("catalog"); }
+    ChainedTransformRoot footer()    { return end("catalog"); }
+    ChainedTransformRoot element()   { return start("cd").then(end("cd")); }
+    ChainedTransformRoot document()  { return header().then(element().oneOrMore()).then(footer()); }
+    ChainedTransformRoot transform() { return document().metaProcess(new SpaceSkipingMetaProcessor()); }
 }
 ```
 
@@ -96,22 +86,30 @@ For instance, the document rule indicate in its body that there is :
     2 Any number of `element` and at least one.
     3 A `footer` rule.
 
+A rule that refers to itself (directly or not) must not be built eagerly, or building it would never end.
+Pass a `Supplier` to the operator, or use `ref`, so that it is built when first used:
+
+```java
+ChainedTransformRoot list() { return item().then(ref(this::list)).optional(); }
+```
+
 ## Transformer
 
-The Transformer inherites from the Parser class. It overrides specific rules in order to accomplish transformations in
+The Transformer inherits from the Parser class. It overrides specific rules in order to accomplish transformations in
 the parsed stream. For example :
 
-```scala
+```java
 class TransformSampleTransformer extends TransformSampleParser {
     /**
-     * The element rule is overloaded with a drop which suppress all content
+     * The element rule is overridden with a drop which suppresses all content
      * recognized in the element rule of the Parser
      */
-    override def element : ChainedTransformRoot = (super.element) -> !>
+    @Override
+    ChainedTransformRoot element() { return super.element().andThen(drop); }
 }
 ```
 
-The element rule is overloaded with a drop : It means that anything that the `super.element` matched will be dropped.
+The element rule is overridden with a drop : It means that anything that the `super.element()` matched will be dropped.
 
 ## Why adopting the parser/transformation structuration.
 
@@ -121,52 +119,58 @@ multiple layers of transformation. One class of inheriting transformation mappin
 
 ## Outputting text.
 
-You can output text using the >( ) method.
+You can output text using the `push` method.
 
-```scala
-class TransformSampleTransformer extends TransformSampleParser {
-    /**
-     * The element rule is overloaded with a drop which suppress all content
-     * recognized in the element rule of the Parser
-     */
-    override def element : ChainedTransformRoot = (super.element) -> ( !> ~ >("hello world\n"))
-}
+```java
+@Override
+ChainedTransformRoot element() { return super.element().andThen(drop.then(push("hello world\n"))); }
 ```
 
 One can also output context-using text by using:
 
-```scala
->( context => "hello %s" format (context.name))
+```java
+push(context -> "hello %s".formatted(context.name()))
 ```
+
+or XML content, with `pushNode` and the `Xml` builder:
+
+```java
+pushNode(context -> Xml.elem("cd", Xml.elem("title", Xml.text(context.title()))))
+```
+
+## Running a transformation.
+
+`t.apply(success, failure)` turns the transformation into a `CFilter`, a function from a stream and a context to a stream:
+
+```java
+CFilter<XMLEvent, MyContext> filter = transform().apply(new CFilterIdentity(), new FailsCFilter());
+LazyList<CPSTupleElement<XMLEvent>> result = filter.apply(XMLResultStreamUtils.loadXMLResultStream(input), context);
+XMLResultStreamUtils.serializeXMLResultStream(result, writer);
+```
+
+To process documents larger than the memory, do not keep a reference to the input or result stream while it is
+consumed: pass a `Supplier` to `serializeXMLResultStream`, as the archetype does.
 
 # A more detailed view of the architecture.
 
 ## CPSStream
 
-Freetle defines a result streams as `XMLEvent` streams decorated with specific 'result' markers (Boolean).
+Freetle defines result streams as `XMLEvent` streams decorated with specific 'result' markers (Boolean):
+a stream is a `LazyList<CPSTupleElement<E>>`, where
 
-Thus, the Freetle defines :
-
-```scala
-type CPSElementOrPositive = Option[Element]
-type CPSTupleElement = (CPSElementOrPositive, Boolean)
+```java
+public record CPSTupleElement<E>(E element, boolean isResult)
 ```
 
 `CPSTupleElement` is the most basic type appearing in the freetle transformations.
 
- 
-The second position Boolean indicates whether the element is marked as a result or a tail. (`true` = result, `false` = tail)
+`isResult` indicates whether the element is marked as a result or a tail. (`true` = result, `false` = tail)
+A result without element (`element == null`) is an _empty positive_: a success that produced nothing.
 
-`CPSStream` are streams of `CPSTupleElement`
+Two properties of streams that are not enforced by the type system (But should always be verified) :
 
-```scala
-type CPSStream = LazyList[CPSTupleElement]
-```
-
-Two properties of `CPSStream` that is not enforced by the type system (But should always be verified) :
-
- * At a certain rank, every element is a tail. 
- * Before this first tail element, all elements are results. 
+ * At a certain rank, every element is a tail.
+ * Before this first tail element, all elements are results.
 
 There can possibly be no result elements at all.
 
@@ -175,34 +179,32 @@ In the freetle library, there are two types of operators:
 
 ### Binary operators
 These are operators that take two operands, the left hand operand and the right hand operand.
+They all accept either a transformation or a `Supplier` of transformation.
 
 #### Sequence Operator.
-Shortcut Symbol : `~`
+Method : `then` (also `sequence(a, b, c...)`)
 
 This is the most frequent (binary) operator. It call first the left hand operand, and then call the right hand operand
 on what left from the first call (this is call the Tail).
 
-Example of usage : `<("order") ~ </("order")`
+Example of usage : `start("order").then(end("order"))`
 
 Instance of matching XML : `<order></order>`
 
 #### Compose Operator.
-Shortcut Symbol : `->`
+Method : `andThen` (`andThenContextFree` does not pass the context returned by the left hand operand)
 
 Call the left hand operand and then call the right hand operand on the result returned from the first action.
 
-
-
 #### Choice Operator
-Shortcut Symbol : `|`
+Method : `or` (also `choice(a, b, c...)`)
 
 Call the left hand operand. If the result is positive, return it, else call the right hand operand.
 NB : There is no backtracking coded so beware of factoring anything on the left.
 
-Example of usage : `(<("string") ~ takeText ~ </("string"))|(<("integer") ~ takeInteger ~ </("integer"))`
+Example of usage : `sequence(start("string"), takeText, end("string")).or(sequence(start("integer"), takeText, end("integer")))`
 
 Instance of matching XML : `<integer>1224</integer>`
-
 
 ### Unary operators.
 These are operators that take only one operand, named the underlying operand.
@@ -210,42 +212,64 @@ These are mainly constituted by cardinality operators. These operators are used 
 operand can be repeated.
 
 #### Zero Or One Operator
-Shortcut Symbol : `?`
+Method : `optional()`
 
-Example of usage : `(<("order") ~ </("order"))?`
+Example of usage : `start("order").then(end("order")).optional()`
 
 Instance of matching XML : `<order/>`
 
 #### Zero Or More Operator
-Shortcut Symbol : `*`
+Method : `zeroOrMore()`
 
-Example of usage : (<("order") ~ </("order"))*
+Example of usage : `start("order").then(end("order")).zeroOrMore()`
 
 Instance of matching XML : `<order/><order/>`
 
 #### One Or More Operator
-Shortcut Symbol : `+`
+Method : `oneOrMore()`
 
-Example of usage : `(<("order") ~ </("order"))+`
+Example of usage : `start("order").then(end("order")).oneOrMore()`
 
 Instance of matching XML : `<order/><order/>`
 
 ### Element Matchers
 
 #### Matching an opening tag
-Shortcut Symbol : `<`
+Method : `start`
 
-Example of usage : `<("order")`
+Example of usage : `start("order")`
 
 Instance of matching XML : `<order>`
 
 #### Matching a closing tag
-Shortcut Symbol : `</`
+Method : `end`
 
-Example of usage : `</("order")`
+Example of usage : `end("order")`
 
 Instance of matching XML : `</order>`
 
+# Migrating from Freetle 1.x (Scala)
+
+Freetle 2 is a rewrite of the library in Java. The engine and its semantics are unchanged; the syntax follows Java:
+
+| Freetle 1.x (Scala)                    | Freetle 2 (Java)                                   |
+|----------------------------------------|----------------------------------------------------|
+| `a ~ b`                                | `a.then(b)`                                        |
+| `a \| b`                               | `a.or(b)`                                          |
+| `a -> b`                               | `a.andThen(b)`                                     |
+| `a !-> b`                              | `a.andThenContextFree(b)`                          |
+| `a.*`, `a.+`, `a.?`                    | `a.zeroOrMore()`, `a.oneOrMore()`, `a.optional()`  |
+| `<("x")`, `</("x")`                    | `start("x")`, `end("x")`                           |
+| `>("text")`, `>(c => ...)`             | `push("text")`, `push(c -> ...)`                   |
+| `new PushNode(c => <x>{...}</x>)`      | `pushNode(c -> Xml.elem("x", ...))`                |
+| `const("abc")` (CPSTranslateModel)     | `literal("abc")`                                   |
+| `with CPSMeta[C]`                      | nothing: `SpaceSkipingMetaProcessor` is in `CPSXMLModel` |
+| `with FileSplitter[C]`                 | `extends FileSplitter<C>`                          |
+| `CPSStream`                            | `LazyList<CPSTupleElement<E>>`                     |
+| `(Some(e), true)`, `(None, true)`      | `CPSTupleElement.result(e)`, `CPSTupleElement.emptyPositive()` |
+| `TransformBase.apply(stream, context)` | `TransformBase.transform(stream, context)`, returning a `CPSResult` |
+| `partialapply`                         | `partialApply`                                     |
+| `filter.currentContext.get`            | `filter.currentContext()`                          |
 
 # Licensing
 Freetle is licensed under the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0) (See attached).

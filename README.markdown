@@ -13,7 +13,7 @@ README
 Freetle is a Open sourced toolbox to write high performance Data transformations.
 It can be used as an ETL, using specifically developed connectors.
 (For instance database connectors)
-Freetle is written in the [Scala language](http://www.scala-lang.org/) and compiles to Java bytecode.
+Freetle is written in Java (Java 25). Versions up to 1.x were written in Scala.
 
 # Current status
 
@@ -25,11 +25,11 @@ Freetle is a contraction of Free ETL. An [ETL](http://en.wikipedia.org/wiki/Extr
 
 # Vision
 
-Because it relies on Scala, Freetle's design is oriented toward a tried and true approach of making software :
+Freetle's design is oriented toward a tried and true approach of making software :
 
-* Freetle boasts seamless integration with Java. Thus it is easy to package and reuse.
+* Freetle is plain Java. Thus it is easy to package and reuse.
 * Freetle transformations are developed in a Textfile oriented vanilla programming language rather than an exotic binary/XML programming language (Compare XSLT).
-* Built-in plugin IDE support both for Eclipse and Intellij Idea with navigation between Freetle transformations and Java code.
+* Any Java IDE supports Freetle transformations, since they are plain Java code.
 
 While bringing in major new ideas from the functional programming world :
 

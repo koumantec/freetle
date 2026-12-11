@@ -13,7 +13,7 @@ README
 Freetle is a Open sourced toolbox to write high performance Data transformations.
 It can be used as an ETL, using specifically developed connectors.
 (For instance database connectors)
-Freetle is written in the [Scala language](http://www.scala-lang.org/) and compiles to Java bytecode.
+Freetle is written in Java (Java 25). Versions up to 1.x were written in Scala: see [Migrating from Freetle 1.x](./GETTINGSTARTED.markdown#migrating-from-freetle-1x-scala).
 
 # Current status
 
@@ -35,11 +35,11 @@ It promotes simplicity, modularity, openness and _established programming method
 
 # Vision
 
-Because it relies on Scala, Freetle's design is oriented toward a tried and true approach of making software :
+Freetle's design is oriented toward a tried and true approach of making software :
 
-* Freetle boasts seamless integration with Java. Thus it is easy to package and reuse.
+* Freetle is plain Java. Thus it is easy to package and reuse.
 * Freetle transformations are developed in a Textfile oriented vanilla programming language rather than an exotic binary/XML programming language (Compare XSLT).
-* Built-in plugin IDE support both for Eclipse and Intellij Idea with navigation both inside Freetle transformations and with Java code.
+* Any Java IDE (Eclipse, IntelliJ IDEA...) supports Freetle transformations, since they are plain Java code.
 
 While bringing in major new ideas from the functional programming world :
 
@@ -60,12 +60,12 @@ Ultimately, Freetle's goal is to stay forever :
 ## Acknowledgement
 Freetle is deeply indebted to giants:
 
-* The [Scala language](http://www.scala-lang.org/) being the most evident
+* The [Scala language](http://www.scala-lang.org/), in which Freetle 1.x was written
 * The [Haskell language](http://www.haskell.org/) that triggered the scala effort
 * [HaXML](http://projects.haskell.org/HaXml/) for proposing XML transformation combinators.
 
 ## Combinators : bottom-top approach
-Freetle Transformations are expressed in the Scala language with syntactic sugar from the Freetle library.
+Freetle Transformations are expressed in Java with a fluent API from the Freetle library.
 In effect, transformations are expressed as algebra expressions of unitary transformations and operators.
 This bottom-top approach, called _combinators_, gives almost infinite expressivity while retaining simplicity.
 With Freetle, the basic concepts to understand are few, simple, already well established in the functional
@@ -88,15 +88,8 @@ Freetle is bent to develop a set of connectors to technical systems such as :
 * Content Management Systems.
 
 ## Leveraging existing tooling and standards.
-Rather than redeveloping everything from scratch, Freetle is standing on the shoulders of giants :
-the Scala language.
- As a result, much of the tooling for development is pre existing:
-### IDE Support
-#### Eclipse
-Eclipse has scala-support in the form of the [Scala IDE](http://www.scala-ide.org/)
-
-#### Intellij Idea
-Idea has scala-support in the form of the [Scala Plugin for Intellij IDEA](http://confluence.jetbrains.net/display/SCA/Scala+Plugin+for+Intellij+IDEA)
+Rather than redeveloping everything from scratch, Freetle is standing on the shoulders of giants:
+transformations are plain Java code, so every Java IDE, build tool and testing framework works with them.
 
 # Related work and links.
 
