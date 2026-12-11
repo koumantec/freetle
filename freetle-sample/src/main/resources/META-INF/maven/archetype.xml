@@ -2,10 +2,10 @@
   xsi:schemaLocation="http://maven.apache.org/plugins/maven-archetype-plugin/archetype/1.0.0 http://maven.apache.org/xsd/archetype-1.0.0.xsd">
   <id>quickstart</id>
   <sources>
-    <source>src/main/scala/TransformSample.scala</source>
+    <source>src/main/java/TransformSample.java</source>
   </sources>
   <testSources>
-    <source>src/test/scala/TransformSampleTest.scala</source>
+    <source>src/test/java/TransformSampleTest.java</source>
   </testSources>
   <testResources>
       <resource>src/test/resources/input.xml</resource>

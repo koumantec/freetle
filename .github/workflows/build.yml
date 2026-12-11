@@ -24,5 +24,5 @@ jobs:
           cp -r freetle-sample/src/main/resources/archetype-resources "$RUNNER_TEMP/sample"
           cd "$RUNNER_TEMP/sample"
           sed -i 's/\${groupId}/sample/; s/\${artifactId}/sample/; s/\${version}/1.0/' pom.xml
-          sed -i 's/\${groupId}/sample/' src/main/scala/*.scala src/test/scala/*.scala
+          sed -i 's/\${groupId}/sample/' src/main/java/*.java src/test/java/*.java
           mvn -B test

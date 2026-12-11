@@ -7,10 +7,10 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.freetle</groupId>
   <artifactId>freetle</artifactId>
-  <version>1.2-SNAPSHOT</version>
+  <version>2.0-SNAPSHOT</version>
   <name>Freetle - Streaming XML Transformations</name>
   <description>Freetle is an open source One-pass xml transformation framework.
-      It is a pure scala framework and relies on transformation combinators for its internals.
+      It is a pure Java framework and relies on transformation combinators for its internals.
   </description>
   <url>https://github.com/lbruand/freetle/tree/master/freetlelib/</url>
   <inceptionYear>2010</inceptionYear>
@@ -18,21 +18,10 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java.version>25</java.version>
     <maven.compiler.release>${java.version}</maven.compiler.release>
-    <scala.version>3.10.1</scala.version>
     <slf4j.version>2.0.17</slf4j.version>
   </properties>
 
   <dependencies>
-    <dependency>
-      <groupId>org.scala-lang</groupId>
-      <artifactId>scala3-library_3</artifactId>
-      <version>${scala.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.scala-lang.modules</groupId>
-      <artifactId>scala-xml_3</artifactId>
-      <version>2.5.0</version>
-    </dependency>
     <dependency>
       <groupId>msv</groupId>
       <artifactId>msv</artifactId>
@@ -75,8 +64,6 @@
   </dependencies>
 
   <build>
-    <sourceDirectory>src/main/scala</sourceDirectory>
-    <testSourceDirectory>src/test/scala</testSourceDirectory>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -107,28 +94,6 @@
         <version>3.16.0</version>
         <configuration>
           <release>${java.version}</release>
-        </configuration>
-      </plugin>
-      <plugin>
-        <groupId>net.alchim31.maven</groupId>
-        <artifactId>scala-maven-plugin</artifactId>
-        <version>4.10.1</version>
-        <executions>
-          <execution>
-            <goals>
-              <goal>compile</goal>
-              <goal>testCompile</goal>
-            </goals>
-          </execution>
-        </executions>
-        <configuration>
-          <scalaVersion>${scala.version}</scalaVersion>
-          <args>
-            <arg>-release</arg>
-            <arg>${java.version}</arg>
-            <arg>-deprecation</arg>
-            <arg>-feature</arg>
-          </args>
         </configuration>
       </plugin>
       <plugin>
@@ -214,12 +179,9 @@
   <reporting>
     <plugins>
       <plugin>
-        <groupId>net.alchim31.maven</groupId>
-        <artifactId>scala-maven-plugin</artifactId>
-        <version>4.10.1</version>
-        <configuration>
-          <scalaVersion>${scala.version}</scalaVersion>
-        </configuration>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.12.0</version>
       </plugin>
     </plugins>
   </reporting>
